@@ -72,15 +72,23 @@ def kPi (xs : Array Expr) (e : Expr) : MetaM Expr := return (← getLCtx).mkFora
 /-- The kernel's `mk_lambda`. -/
 def kLam (xs : Array Expr) (e : Expr) : MetaM Expr := return (← getLCtx).mkLambda xs e
 
+/-- Add `d` to the environment for the rest of a construction, straight to the kernel's: not
+`addDecl`, whose bookkeeping (namespaces, private and asynchronous constants) outlives
+`withoutModifyingEnv`. -/
+def addTemp (d : Declaration) : MetaM Unit := do
+  match (← getEnv).addDeclCore 0 0 d none with
+  | .ok env => setEnv env
+  | .error ex => throwKernelException ex
+
 /-- Declare the names of `sig` that the environment does not have as axioms, for the duration of `k`. -/
 def withAxioms (sig : Sig) (k : MetaM α) : MetaM α := withoutModifyingEnv do
   for t in sig.types do
     unless (← getEnv).contains t.name do
-      addDecl <| .axiomDecl { name := t.name, levelParams := sig.levelParams, type := t.type, isUnsafe := false }
+      addTemp <| .axiomDecl { name := t.name, levelParams := sig.levelParams, type := t.type, isUnsafe := false }
   for t in sig.types do
     for c in t.ctors do
       unless (← getEnv).contains c.name do
-        addDecl <| .axiomDecl { name := c.name, levelParams := sig.levelParams, type := c.type, isUnsafe := false }
+        addTemp <| .axiomDecl { name := c.name, levelParams := sig.levelParams, type := c.type, isUnsafe := false }
   k
 
 /-! ## Nested occurrences -/
@@ -435,6 +443,12 @@ def applyModel (σ : Model) (e : Expr) : Expr :=
     | .const n ls => σ[n]?.map fun (ps, m) => m.instantiateLevelParams ps ls
     | _ => none
 
+/-- A type former's type after the parameters `params`, with its indices' binders and its sort
+exposed as the kernel sees them, reducing before each binder. -/
+def normTele (type : Expr) (params : Array Expr) : MetaM Expr := do
+  let t ← instantiateForall (← kwhnf type) params
+  telescope t true fun xs body => do kPi xs (← kwhnf body)
+
 /-! ## Packing a telescope of indices -/
 
 /-- The type of a pack of the first `k` binders of the pi-type `tele`. -/
@@ -607,7 +621,7 @@ def build (sig : Sig) (recs : Array RecursorVal) : MetaM (Declaration × Modeled
   let main := names[0]!
   let encName := Name.str main "_enc"
   forallBoundedTelescope sig.types[0]!.type np fun params _ => do
-  let teles ← sig.types.mapM fun t => instantiateForall t.type params
+  let teles ← sig.types.mapM fun t => normTele t.type params
   let numIndices := recs.extract 0 sig.types.size |>.map (·.numIndices)
   let packs ← (teles.zip numIndices).mapM fun (tele, k) => packType tele k
   let sum : Sum := { packs }
@@ -641,11 +655,12 @@ def build (sig : Sig) (recs : Array RecursorVal) : MetaM (Declaration × Modeled
     let rlvls := r.levelParams.map Level.param
     let elim : Level := if r.levelParams.length > sig.levelParams.length then rlvls[0]! else .zero
     unless encLarge || elim == .zero do throwError "the encoding does not eliminate into the universes the block does"
-    let m ← telescope (applyModel σ r.type) false fun xs _ => do
-      let ps := xs.extract 0 np
-      let motives := xs.extract np (np + r.numMotives)
-      let minors := xs.extract (np + r.numMotives) (np + r.numMotives + r.numMinors)
-      let idx := xs.extract (np + r.numMotives + r.numMinors) (xs.size - 1)
+    -- at the parameters the packs are built over
+    let m ← telescope (← instantiateForall (applyModel σ r.type) params) false fun xs _ => do
+      let ps := params
+      let motives := xs.extract 0 r.numMotives
+      let minors := xs.extract r.numMotives (r.numMotives + r.numMinors)
+      let idx := xs.extract (r.numMotives + r.numMinors) (xs.size - 1)
       let major := xs.back!
       let encApp := mkAppN (.const encName lvls) ps
       let motiveFam ← withLocalDeclD `x idxTy fun x => do
@@ -656,7 +671,7 @@ def build (sig : Sig) (recs : Array RecursorVal) : MetaM (Declaration × Modeled
           kLam #[t] (mkApp (mkAppN motives[i]! comps) t)
       let target ← sum.inj j (← packValue (teles[j]!.replaceFVars params ps) numIndices[j]! idx)
       let recLvls := if encLarge then elim :: lvls else lvls
-      kLam xs (mkApp2 (mkAppN (mkApp (mkAppN (.const encRec.name recLvls) ps) motive') minors) target major)
+      kLam (params ++ xs) (mkApp2 (mkAppN (mkApp (mkAppN (.const encRec.name recLvls) ps) motive') minors) target major)
     σ := σ.insert r.name (r.levelParams, m)
   -- every rule by `rfl`
   let recModels ← recs.mapM fun r => do
@@ -828,7 +843,7 @@ def Ctx.fieldKinds (c : Ctx) (e : Nat) : MetaM (Array (Kind × Array Expr)) := d
 
 /-- Add a declaration, for the rest of the construction and to be added again with the model. -/
 def addAux (decls : IO.Ref (Array Declaration)) (d : Declaration) : MetaM Unit := do
-  addDecl d
+  addTemp d
   decls.modify (·.push d)
 
 /-- From `p : a xs = b xs`, with the locals `xs` in scope, a proof of `HEq a b` (by `funext`,
@@ -977,7 +992,7 @@ def build (sig : Sig) (res : Result) : MetaM (Array Declaration × ModeledInduct
   let m := el.aux.size
   let encName := Name.str names[0]! "_enc"
   forallBoundedTelescope sig.types[0]!.type np fun params _ => do
-  let teles ← el.types.mapM fun t => instantiateForall t.type params
+  let teles ← el.types.mapM fun t => normTele t.type params
   let numIndices := res.recs.map (·.numIndices)
   let packs ← (teles.zip numIndices).mapM fun (tele, k) => packType tele k
   let sum : Sum := { packs }
@@ -1434,6 +1449,7 @@ def addInductive (decl : Declaration) : MetaM Unit := withOptions (Elab.async.se
   let .inductDecl lps np types isUnsafe := decl | addDecl decl
   if isUnsafe then return ← addDecl decl
   let sig : Sig := { levelParams := lps, numParams := np, types := types.toArray }
+  if types.length == 1 && (← elimNested sig).aux.isEmpty then return ← addDecl decl
   let res ← recursors sig
   if res.numNested > 0 then
     let (decls, d) ← NModel.build sig res
