@@ -164,73 +164,6 @@ structure InductiveType where
   ctors : List Constructor
   deriving Inhabited, BEq
 
-/-- Declaration object that can be sent to the kernel. -/
-inductive Declaration where
-  | axiomDecl       (val : AxiomVal)
-  | defnDecl        (val : DefinitionVal)
-  | thmDecl         (val : TheoremVal)
-  | opaqueDecl      (val : OpaqueVal)
-  | quotDecl
-  | mutualDefnDecl  (defns : List DefinitionVal) -- All definitions must be marked as `unsafe` or `partial`
-  | inductDecl      (lparams : List Name) (nparams : Nat) (types : List InductiveType) (isUnsafe : Bool)
-  deriving Inhabited, BEq
-
-@[export lean_mk_inductive_decl]
-def mkInductiveDeclEs (lparams : List Name) (nparams : Nat) (types : List InductiveType) (isUnsafe : Bool) : Declaration :=
-  Declaration.inductDecl lparams nparams types isUnsafe
-
-@[export lean_is_unsafe_inductive_decl]
-def Declaration.isUnsafeInductiveDeclEx : Declaration → Bool
-  | .inductDecl _ _ _ isUnsafe => isUnsafe
-  | _ => false
-
-def Declaration.definitionVal! : Declaration → DefinitionVal
-  | .defnDecl val => val
-  | _ => panic! "Expected a `Declaration.defnDecl`."
-
-/--
-Returns all top-level names to be defined by adding this declaration to the environment, i.e.
-excluding nested helper declarations generated automatically.
--/
-def Declaration.getTopLevelNames : Declaration → List Name
-  | .axiomDecl val          => [val.name]
-  | .defnDecl val           => [val.name]
-  | .thmDecl val            => [val.name]
-  | .opaqueDecl val         => [val.name]
-  | .quotDecl               => [``Quot]
-  | .mutualDefnDecl defns   => defns.map (·.name)
-  | .inductDecl _ _ types _ => types.map (·.name)
-
-/--
-Returns all names to be defined by adding this declaration to the environment. This does not include
-auxiliary definitions such as projections added by the elaborator, nor auxiliary recursors computed
-by the kernel for nested inductive types.
--/
-def Declaration.getNames : Declaration → List Name
-  | .axiomDecl val          => [val.name]
-  | .defnDecl val           => [val.name]
-  | .thmDecl val            => [val.name]
-  | .opaqueDecl val         => [val.name]
-  | .quotDecl               => [``Quot, ``Quot.mk, ``Quot.lift, ``Quot.ind]
-  | .mutualDefnDecl defns   => defns.map (·.name)
-  | .inductDecl _ _ types _ => types.flatMap fun t => t.name :: (t.name.appendCore `rec) :: t.ctors.map (·.name)
-
-@[specialize] def Declaration.foldExprM {α} {m : Type → Type} [Monad m] (d : Declaration) (f : α → Expr → m α) (a : α) : m α :=
-  match d with
-  | .quotDecl                                        => pure a
-  | .axiomDecl { type := type, .. }                  => f a type
-  | .defnDecl { type := type, value := value, .. }   => do let a ← f a type; f a value
-  | .opaqueDecl { type := type, value := value, .. } => do let a ← f a type; f a value
-  | .thmDecl { type := type, value := value, .. }    => do let a ← f a type; f a value
-  | .mutualDefnDecl vals                             => vals.foldlM (fun a v => do let a ← f a v.type; f a v.value) a
-  | .inductDecl _ _ inductTypes _                    =>
-    inductTypes.foldlM (init := a) fun a inductType => do
-      let a ← f a inductType.type
-      inductType.ctors.foldlM (fun a ctor => f a ctor.type) a
-
-@[inline] def Declaration.forExprM {m : Type → Type} [Monad m] (d : Declaration) (f : Expr → m Unit) : m Unit :=
-  d.foldExprM (fun _ a => f a) ()
-
 /-- The kernel compiles (mutual) inductive declarations (see `inductiveDecls`) into a set of
     - `Declaration.inductDecl` (for each inductive datatype in the mutual Declaration),
     - `Declaration.ctorDecl` (for each Constructor in the mutual Declaration),
@@ -390,6 +323,148 @@ where
   go
   | 0, e => e.bindingDomain!.getAppFn.constName!
   | n+1, e => go n e.bindingBody!
+
+/--
+How a member of a `ModeledInductiveDecl` is realized by terms of the environment it is added to.
+Every term is closed and has the level parameters of the declaration.
+
+A substitution of these terms (and of `RecursorModel.value`) for the declared constants is what
+the kernel calls the *model*: under it, every declared type must be a type of the substituted term.
+-/
+structure InductiveTypeModel where
+  /-- The carrier: a term of the type former's type. -/
+  type : Expr
+  /-- One term for each constructor, of the constructor's type under the model. -/
+  ctors : List Expr
+  /--
+  For a structure-like type (one constructor, no indices) that is not a proposition: one function
+  for each field, `(params) → (x : type params) → Fᵢ (proj₀ x) … (projᵢ₋₁ x)`.
+  -/
+  projs : List Expr := []
+  /-- For each projection, a proof of `∀ params fields, HEq (projᵢ params (ctor params fields)) fieldᵢ`. -/
+  projEqs : List Expr := []
+  /--
+  For a structure-like type that is not a proposition and not recursive: a proof of
+  `∀ params x, ctor params (proj₀ params x) … = x`.
+  -/
+  eta? : Option Expr := none
+  deriving Inhabited, BEq
+
+/-- How a recursor of a `ModeledInductiveDecl` is realized. -/
+structure RecursorModel where
+  /-- A term of the recursor's type under the model, with the recursor's level parameters. -/
+  value : Expr
+  /--
+  One proof for each rule of the recursor, with the recursor's level parameters, of the rule's
+  equation under the model: `∀ params motives minors fields, rec … (ctor … fields) = rhs … fields`.
+  -/
+  rules : List Expr
+  deriving Inhabited, BEq
+
+/--
+An inductive declaration admitted by a model: the kernel accepts any signature (mutual, nested,
+non-positive, or with members indexed by one another) together with recursors of any shape,
+provided the model realizes them. Once added, the constants are ordinary inductive types,
+constructors and recursors; the model is not consulted again.
+-/
+structure ModeledInductiveDecl where
+  levelParams : List Name
+  numParams : Nat
+  types : List InductiveType
+  /-- The recursors, with their computation rules. Their `all` and `isUnsafe` fields are ignored. -/
+  recursors : List RecursorVal
+  /-- The number of auxiliary recursors (over nested occurrences), recorded in each `InductiveVal`. -/
+  numNested : Nat := 0
+  /-- One for each member of `types`, in order. -/
+  typeModels : List InductiveTypeModel
+  /-- One for each member of `recursors`, in order. -/
+  recursorModels : List RecursorModel
+  deriving Inhabited, BEq
+
+/-- Declaration object that can be sent to the kernel. -/
+inductive Declaration where
+  | axiomDecl       (val : AxiomVal)
+  | defnDecl        (val : DefinitionVal)
+  | thmDecl         (val : TheoremVal)
+  | opaqueDecl      (val : OpaqueVal)
+  | quotDecl
+  | mutualDefnDecl  (defns : List DefinitionVal) -- All definitions must be marked as `unsafe` or `partial`
+  | inductDecl      (lparams : List Name) (nparams : Nat) (types : List InductiveType) (isUnsafe : Bool)
+  | modeledInductDecl (decl : ModeledInductiveDecl)
+  deriving Inhabited, BEq
+
+@[export lean_mk_inductive_decl]
+def mkInductiveDeclEs (lparams : List Name) (nparams : Nat) (types : List InductiveType) (isUnsafe : Bool) : Declaration :=
+  Declaration.inductDecl lparams nparams types isUnsafe
+
+@[export lean_is_unsafe_inductive_decl]
+def Declaration.isUnsafeInductiveDeclEx : Declaration → Bool
+  | .inductDecl _ _ _ isUnsafe => isUnsafe
+  | _ => false
+
+def Declaration.definitionVal! : Declaration → DefinitionVal
+  | .defnDecl val => val
+  | _ => panic! "Expected a `Declaration.defnDecl`."
+
+/--
+Returns all top-level names to be defined by adding this declaration to the environment, i.e.
+excluding nested helper declarations generated automatically.
+-/
+def Declaration.getTopLevelNames : Declaration → List Name
+  | .axiomDecl val          => [val.name]
+  | .defnDecl val           => [val.name]
+  | .thmDecl val            => [val.name]
+  | .opaqueDecl val         => [val.name]
+  | .quotDecl               => [``Quot]
+  | .mutualDefnDecl defns   => defns.map (·.name)
+  | .inductDecl _ _ types _ => types.map (·.name)
+  | .modeledInductDecl d    => d.types.map (·.name)
+
+/--
+Returns all names to be defined by adding this declaration to the environment. This does not include
+auxiliary definitions such as projections added by the elaborator, nor auxiliary recursors computed
+by the kernel for nested inductive types.
+-/
+def Declaration.getNames : Declaration → List Name
+  | .axiomDecl val          => [val.name]
+  | .defnDecl val           => [val.name]
+  | .thmDecl val            => [val.name]
+  | .opaqueDecl val         => [val.name]
+  | .quotDecl               => [``Quot, ``Quot.mk, ``Quot.lift, ``Quot.ind]
+  | .mutualDefnDecl defns   => defns.map (·.name)
+  | .inductDecl _ _ types _ => types.flatMap fun t => t.name :: (t.name.appendCore `rec) :: t.ctors.map (·.name)
+  | .modeledInductDecl d    => d.types.flatMap (fun t => t.name :: t.ctors.map (·.name)) ++ d.recursors.map (·.name)
+
+@[specialize] def Declaration.foldExprM {α} {m : Type → Type} [Monad m] (d : Declaration) (f : α → Expr → m α) (a : α) : m α :=
+  match d with
+  | .quotDecl                                        => pure a
+  | .axiomDecl { type := type, .. }                  => f a type
+  | .defnDecl { type := type, value := value, .. }   => do let a ← f a type; f a value
+  | .opaqueDecl { type := type, value := value, .. } => do let a ← f a type; f a value
+  | .thmDecl { type := type, value := value, .. }    => do let a ← f a type; f a value
+  | .mutualDefnDecl vals                             => vals.foldlM (fun a v => do let a ← f a v.type; f a v.value) a
+  | .inductDecl _ _ inductTypes _                    =>
+    inductTypes.foldlM (init := a) fun a inductType => do
+      let a ← f a inductType.type
+      inductType.ctors.foldlM (fun a ctor => f a ctor.type) a
+  | .modeledInductDecl d                             => do
+    let mut a := a
+    for t in d.types do
+      a ← f a t.type
+      for c in t.ctors do a ← f a c.type
+    for r in d.recursors do
+      a ← f a r.type
+      for rule in r.rules do a ← f a rule.rhs
+    for m in d.typeModels do
+      a ← f a m.type
+      for e in m.ctors ++ m.projs ++ m.projEqs ++ m.eta?.toList do a ← f a e
+    for m in d.recursorModels do
+      a ← f a m.value
+      for e in m.rules do a ← f a e
+    return a
+
+@[inline] def Declaration.forExprM {m : Type → Type} [Monad m] (d : Declaration) (f : Expr → m Unit) : m Unit :=
+  d.foldExprM (fun _ a => f a) ()
 
 inductive QuotKind where
   | type  -- `Quot`

@@ -193,8 +193,9 @@ inductive Declaration where
   | quotDecl
   | mutualDefnDecl  (defns : List DefinitionVal) -- All definitions must be marked as `unsafe` or `partial`
   | inductDecl      (lparams : List Name) (nparams : Nat) (types : List InductiveType) (isUnsafe : Bool)
+  | modeledInductDecl (decl : ModeledInductiveDecl)
 */
-enum class declaration_kind { Axiom, Definition, Theorem, Opaque, Quot, MutualDefinition, Inductive };
+enum class declaration_kind { Axiom, Definition, Theorem, Opaque, Quot, MutualDefinition, Inductive, ModeledInductive };
 class declaration : public object_ref {
     object * get_val_obj() const { return cnstr_get(raw(), 0); }
     object_ref const & to_val() const { return cnstr_get_ref(*this, 0); }
@@ -218,6 +219,7 @@ public:
     bool is_opaque() const { return kind() == declaration_kind::Opaque; }
     bool is_mutual() const { return kind() == declaration_kind::MutualDefinition; }
     bool is_inductive() const { return kind() == declaration_kind::Inductive; }
+    bool is_modeled_inductive() const { return kind() == declaration_kind::ModeledInductive; }
     bool is_unsafe() const;
     /** \brief Only definitions have values for the purpose of reduction and
         type checking. Theorems used to be like that; now they are treated like
@@ -259,6 +261,48 @@ public:
     inductive_types const & get_types() const { return static_cast<inductive_types const &>(cnstr_get_ref(raw(), 2)); }
     bool is_unsafe() const;
 };
+
+/*
+structure InductiveTypeModel where
+  type : Expr
+  ctors : List Expr
+  projs : List Expr
+  projEqs : List Expr
+  eta? : Option Expr
+*/
+class inductive_type_model : public object_ref {
+public:
+    inductive_type_model(inductive_type_model const & other):object_ref(other) {}
+    inductive_type_model(inductive_type_model && other) noexcept:object_ref(std::move(other)) {}
+    inductive_type_model & operator=(inductive_type_model const & other) { object_ref::operator=(other); return *this; }
+    inductive_type_model & operator=(inductive_type_model && other) noexcept { object_ref::operator=(std::move(other)); return *this; }
+    expr const & get_type() const { return static_cast<expr const &>(cnstr_get_ref(*this, 0)); }
+    exprs const & get_cnstrs() const { return static_cast<exprs const &>(cnstr_get_ref(*this, 1)); }
+    exprs const & get_projs() const { return static_cast<exprs const &>(cnstr_get_ref(*this, 2)); }
+    exprs const & get_proj_eqs() const { return static_cast<exprs const &>(cnstr_get_ref(*this, 3)); }
+    optional<expr> get_eta() const {
+        object * o = cnstr_get(raw(), 4);
+        if (is_scalar(o)) return none_expr();
+        return some_expr(expr(cnstr_get(o, 0), true));
+    }
+};
+typedef list_ref<inductive_type_model> inductive_type_models;
+
+/*
+structure RecursorModel where
+  value : Expr
+  rules : List Expr
+*/
+class recursor_model : public object_ref {
+public:
+    recursor_model(recursor_model const & other):object_ref(other) {}
+    recursor_model(recursor_model && other) noexcept:object_ref(std::move(other)) {}
+    recursor_model & operator=(recursor_model const & other) { object_ref::operator=(other); return *this; }
+    recursor_model & operator=(recursor_model && other) noexcept { object_ref::operator=(std::move(other)); return *this; }
+    expr const & get_value() const { return static_cast<expr const &>(cnstr_get_ref(*this, 0)); }
+    exprs const & get_rules() const { return static_cast<exprs const &>(cnstr_get_ref(*this, 1)); }
+};
+typedef list_ref<recursor_model> recursor_models;
 
 /*
 structure InductiveVal extends ConstantVal where
@@ -357,6 +401,8 @@ public:
     recursor_val & operator=(recursor_val && other) noexcept { object_ref::operator=(std::move(other)); return *this; }
     constant_val const & to_constant_val() const { return static_cast<constant_val const &>(cnstr_get_ref(*this, 0)); }
     name const & get_name() const { return to_constant_val().get_name(); }
+    names const & get_lparams() const { return to_constant_val().get_lparams(); }
+    expr const & get_type() const { return to_constant_val().get_type(); }
     name const & get_major_induct() const;
     names const & get_all() const { return static_cast<names const &>(cnstr_get_ref(*this, 1)); }
     size_t get_nparams() const { return static_cast<nat const &>(cnstr_get_ref(*this, 2)).get_small_value(); }
@@ -367,6 +413,32 @@ public:
     recursor_rules const & get_rules() const { return static_cast<recursor_rules const &>(cnstr_get_ref(*this, 6)); }
     bool is_k() const;
     bool is_unsafe() const;
+};
+
+typedef list_ref<recursor_val> recursor_vals;
+
+/** rief View for manipulating declaration.modeled_induct_decl.
+structure ModeledInductiveDecl where
+  levelParams : List Name
+  numParams : Nat
+  types : List InductiveType
+  recursors : List RecursorVal
+  numNested : Nat
+  typeModels : List InductiveTypeModel
+  recursorModels : List RecursorModel
+*/
+class modeled_inductive_decl : public object_ref {
+    object_ref const & field(unsigned i) const { return cnstr_get_ref(cnstr_get_ref(raw(), 0), i); }
+public:
+    modeled_inductive_decl(modeled_inductive_decl const & other):object_ref(other) {}
+    modeled_inductive_decl(declaration const & d):object_ref(d) { lean_assert(d.is_modeled_inductive()); }
+    names const & get_lparams() const { return static_cast<names const &>(field(0)); }
+    nat const & get_nparams() const { return static_cast<nat const &>(field(1)); }
+    inductive_types const & get_types() const { return static_cast<inductive_types const &>(field(2)); }
+    recursor_vals const & get_recursors() const { return static_cast<recursor_vals const &>(field(3)); }
+    nat const & get_nnested() const { return static_cast<nat const &>(field(4)); }
+    inductive_type_models const & get_type_models() const { return static_cast<inductive_type_models const &>(field(5)); }
+    recursor_models const & get_recursor_models() const { return static_cast<recursor_models const &>(field(6)); }
 };
 
 enum class quot_kind { Type, Mk, Lift, Ind };

@@ -281,6 +281,7 @@ environment environment::add(declaration const & d, bool check) const {
     case declaration_kind::MutualDefinition: return add_mutual(d, check);
     case declaration_kind::Quot:             return add_quot();
     case declaration_kind::Inductive:        return add_inductive(d);
+    case declaration_kind::ModeledInductive: return add_modeled_inductive(d);
     }
     lean_unreachable();
 }

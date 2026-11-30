@@ -144,6 +144,7 @@ bool declaration::is_unsafe() const {
     case declaration_kind::Inductive:        return inductive_decl(*this).is_unsafe();
     case declaration_kind::Quot:             return false;
     case declaration_kind::MutualDefinition: return true;
+    case declaration_kind::ModeledInductive: return false;
     }
     lean_unreachable();
 }
