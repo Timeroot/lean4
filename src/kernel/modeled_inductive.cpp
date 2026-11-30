@@ -598,7 +598,39 @@ public:
         }
         for (size_t j = 0; j < m_types.size(); j++)
             check_structure(j, rec);
+        add_model_constant(env);
         return env;
+    }
+
+    /** \brief `<first type>._model`, binding every term of the model: what the declaration rests on,
+        for axiom collection to follow (the kernel does not unfold it to check anything). */
+    void add_model_constant(environment & env) {
+        name model_name(head(m_all), "_model");
+        env.check_name(model_name);
+        buffer<name> lps;
+        to_buffer(m_lparams, lps);
+        for (recursor_val const & r : m_recs)
+            for (name const & l : r.get_lparams())
+                if (std::find(lps.begin(), lps.end(), l) == lps.end()) lps.push_back(l);
+        buffer<expr> terms;
+        for (inductive_type_model const & m : m_type_models) {
+            terms.push_back(m.get_type());
+            for (expr const & e : m.get_cnstrs()) terms.push_back(e);
+            for (expr const & e : m.get_projs()) terms.push_back(e);
+            for (expr const & e : m.get_proj_eqs()) terms.push_back(e);
+            if (optional<expr> eta = m.get_eta()) terms.push_back(*eta);
+        }
+        for (recursor_model const & m : m_rec_models) {
+            terms.push_back(m.get_value());
+            for (expr const & e : m.get_rules()) terms.push_back(e);
+        }
+        type_checker checker(m_env, m_diag, definition_safety::safe);
+        expr value = terms[0];
+        expr type  = checker.infer(value);
+        for (size_t i = terms.size(); i > 0; i--)
+            value = mk_let(name("_model"), checker.infer(terms[i - 1]), terms[i - 1], value);
+        env.add_core(constant_info(definition_val(model_name, names(lps), type, value, reducibility_hints::mk_opaque(),
+                                                  definition_safety::safe, names(model_name, names()))));
     }
 };
 

@@ -433,7 +433,9 @@ def Declaration.getNames : Declaration → List Name
   | .quotDecl               => [``Quot, ``Quot.mk, ``Quot.lift, ``Quot.ind]
   | .mutualDefnDecl defns   => defns.map (·.name)
   | .inductDecl _ _ types _ => types.flatMap fun t => t.name :: (t.name.appendCore `rec) :: t.ctors.map (·.name)
-  | .modeledInductDecl d    => d.types.flatMap (fun t => t.name :: t.ctors.map (·.name)) ++ d.recursors.map (·.name)
+  | .modeledInductDecl d    =>
+    d.types.flatMap (fun t => t.name :: t.ctors.map (·.name)) ++ d.recursors.map (·.name) ++
+      (d.types.head?.map (·.name.str "_model")).toList
 
 @[specialize] def Declaration.foldExprM {α} {m : Type → Type} [Monad m] (d : Declaration) (f : α → Expr → m α) (a : α) : m α :=
   match d with

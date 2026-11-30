@@ -202,6 +202,41 @@ example (f : T → T) : T.rec (motive := fun _ => Nat) (fun _ => 5) (T.c f) = 5 
 /-- info: false -/
 #guard_msgs in #eval return (← getConstInfoInduct `T).isUnsafe
 
+-- the model's axioms are the type's: `T`'s rule was proved by `funext`
+theorem tRec (f : T → T) : T.rec (motive := fun _ => Nat) (fun _ => 5) (T.c f) = 5 := rfl
+
+/-- info: 'tRec' depends on axioms: [Quot.sound] -/
+#guard_msgs in #print axioms tRec
+
+/-! ## A model proved by `sorry` -/
+
+def uSig : Sig :=
+  { levelParams := [], numParams := 0
+    types := [{ name := `U, type := mkSort Level.one, ctors := [{ name := `U.u, type := Lean.mkConst `U }] }] }
+
+/-- warning: declaration uses `sorry` -/
+#guard_msgs in
+run_elab do
+  let recs ← standardRecursors uSig
+  let r := recs[0]!
+  let tM := Lean.mkConst ``Unit
+  let mut σ : Model := ({} : Model).insert `U ([], tM)
+  let cM ← elabAt [] (← `(())) tM
+  σ := σ.insert `U.u ([], cM)
+  let recM ← elabAt r.levelParams (← `(fun m _ => m)) (Model.apply σ r.type)
+  σ := σ.insert r.name (r.levelParams, recM)
+  let rulePf ← elabAt r.levelParams (← `(sorry)) (← ruleStatement uSig σ r r.rules[0]!)
+  let eta ← elabAt [] (← `(fun (_ : Unit) => rfl)) (← elabTerm (← `(∀ x : Unit, () = x)) none)
+  addDecl <| .modeledInductDecl {
+    levelParams := [], numParams := 0, types := uSig.types, recursors := recs
+    typeModels := [{ type := tM, ctors := [cM], eta? := some eta }]
+    recursorModels := [{ value := recM, rules := [rulePf] }] }
+
+theorem uRec : U.rec (motive := fun _ => Nat) 1 U.u = 1 := rfl
+
+/-- info: 'uRec' depends on axioms: [sorryAx] -/
+#guard_msgs in #print axioms uRec
+
 /-! ## A mutual pair, modeled by an indexed family -/
 
 inductive Fam : Bool → Type

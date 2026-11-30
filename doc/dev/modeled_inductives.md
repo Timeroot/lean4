@@ -16,6 +16,8 @@ Write `σ` for the substitution of each declared constant by its model term, at 
 
 `Eq` and `HEq` must have the types of Lean's.
 
+The kernel then adds `<first type>._model`, a definition whose value `let`-binds every term and proof of the model. `CollectAxioms` follows it from each type of the block, so `#print axioms` reports the axioms the model rests on (`sorryAx`, `Classical.choice`, `IR.mahlo`, …) for everything that uses the types.
+
 ## Why this is sound
 
 Interpret each declared constant by its model term in the set-theoretic model of the existing theory. Every declared typing then holds. Every definitional rule the kernel applies to the new constants also holds as an equality of sets:
@@ -38,7 +40,6 @@ Normalization is **not** preserved. A non-positive type such as `T` with `c : (T
 
 ### Open questions
 
-* **Axiom accounting.** `#print axioms` follows the constants a declaration uses. It does not see the axioms the model was built with: `sorryAx`, `IR.mahlo`, `Classical.choice`. The model has to be recorded, for example as an auxiliary theorem, and `CollectAxioms` has to follow it.
 
 * **Auditing.** `Lean.Replay` and external checkers re-check an inductive type by resubmitting its signature, and that is not possible for a modeled one. The model has to be kept, for example in an environment extension, so the declaration can be resubmitted as it was.
 * **Code generation.** Constructors and `casesOn` of a modeled type compile like those of any inductive type. Whether to allow that only for the mutual and nested declarations that `inductDecl` accepts today, and whether a modeled type could take its model's runtime representation (`@[csimp]` on its recursors), is not settled.

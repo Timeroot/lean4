@@ -63,7 +63,11 @@ partial def collect
   | some (.quotInfo _)   => pure ()
   | some (.ctorInfo v)   => collectExpr v.type
   | some (.recInfo v)    => collectExpr v.type
-  | some (.inductInfo v) => collectExpr v.type *> v.ctors.forM (collect extFind?)
+  | some (.inductInfo v) => do
+      collectExpr v.type
+      v.ctors.forM (collect extFind?)
+      -- a modeled inductive type rests on its model, which the kernel records as `<first type>._model`
+      if let some first := v.all.head? then collect extFind? (first.str "_model")
   | none                 => pure ()
   -- Cache result (sorted for canonical order) and merge back into saved axioms
   let collected := (← get).axioms
