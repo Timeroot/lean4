@@ -500,9 +500,11 @@ class add_modeled_inductive_fn {
                 fields.push_back(f);
                 fs = instantiate(binding_body(fs), f);
             }
+            /* the constructor's indices, read off its return type as declared (`carrier params idx`),
+               not off the model's carrier, which may take its indices in another form */
             buffer<expr> res_args;
-            get_app_args(tc(m_env).whnf(fs), res_args);
-            if (res_args.size() < m_nindices[j]) fail(sstream() << "ill-formed constructor '" << cn << "'");
+            get_app_args(fs, res_args);
+            if (res_args.size() < m_nparams + m_nindices[j]) fail(sstream() << "ill-formed constructor '" << cn << "'");
             expr c_app = mk_app(mk_app(c_model, params), fields);
             buffer<expr> binders;
             binders.append(params);
