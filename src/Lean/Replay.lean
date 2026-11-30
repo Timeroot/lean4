@@ -72,6 +72,11 @@ The construct the `Declaration` from its stored `ConstantInfo`,
 and add it to the environment.
 -/
 partial def replayConstant (name : Name) : M Unit := do
+  -- a modeled inductive block's model is added with the block
+  if let .str first "_model" := name then
+    if let some (.inductInfo info) := (← read).newConstants[first]? then
+      if info.all.head? == some first then
+        return ← replayConstant first
   if ← isTodo name then
     let some ci := (← read).newConstants[name]? | unreachable!
     replayConstants ci.getUsedConstantsAsSet
@@ -126,7 +131,21 @@ partial def replayConstant (name : Name) : M Unit := do
             { name := val.name
               type := val.type
               ctors := ctors.map fun ci => { name := ci.name, type := ci.type } }
-          addDecl (Declaration.inductDecl lparams nparams types false)
+          match ModeledInductiveDecl.ofConstants? ((← read).newConstants[·]?) info with
+          | .error msg => throw <| .userError msg
+          | .ok (some d) =>
+            -- submitted again with its model, which the kernel records again
+            let modelName := mkModeledInductiveModelName (info.all.head!)
+            modify fun s => { s with remaining := s.remaining.erase modelName, pending := s.pending.erase modelName }
+            let some model := (← read).newConstants[modelName]? | unreachable!
+            for r in d.recursors do
+              replayConstants (ConstantInfo.recInfo r).getUsedConstantsAsSet
+            replayConstants model.getUsedConstantsAsSet
+            addDecl (Declaration.modeledInductDecl d)
+            unless (← get).env.find? modelName == some model do
+              throw <| .userError s!"Invalid model {modelName}"
+          | .ok none =>
+            addDecl (Declaration.inductDecl lparams nparams types false)
           -- The kernel computes the remaining fields (`numIndices`, `isRec`, ...) itself;
           -- the stored values must agree with them.
           for val in all do

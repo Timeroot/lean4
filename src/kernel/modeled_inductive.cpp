@@ -605,7 +605,9 @@ public:
     }
 
     /** \brief `<first type>._model`, binding every term of the model: what the declaration rests on,
-        for axiom collection to follow (the kernel does not unfold it to check anything). */
+        for axiom collection to follow, and from which the declaration can be submitted again. Each
+        `let` is named for its role: a type's or constructor's or recursor's model by that constant's
+        name, and `_proj`, `_projEq`, `_eta`, `_rule` for the rest, in the declaration's order. */
     void add_model_constant(environment & env) {
         name model_name(head(m_all), "_model");
         env.check_name(model_name);
@@ -614,23 +616,27 @@ public:
         for (recursor_val const & r : m_recs)
             for (name const & l : r.get_lparams())
                 if (std::find(lps.begin(), lps.end(), l) == lps.end()) lps.push_back(l);
-        buffer<expr> terms;
-        for (inductive_type_model const & m : m_type_models) {
-            terms.push_back(m.get_type());
-            for (expr const & e : m.get_cnstrs()) terms.push_back(e);
-            for (expr const & e : m.get_projs()) terms.push_back(e);
-            for (expr const & e : m.get_proj_eqs()) terms.push_back(e);
-            if (optional<expr> eta = m.get_eta()) terms.push_back(*eta);
+        buffer<pair<name, expr>> terms;
+        for (size_t j = 0; j < m_types.size(); j++) {
+            inductive_type_model const & m = m_type_models[j];
+            terms.push_back(mk_pair(m_types[j].get_name(), m.get_type()));
+            buffer<constructor> cs;
+            to_buffer(m_types[j].get_cnstrs(), cs);
+            size_t i = 0;
+            for (expr const & e : m.get_cnstrs()) terms.push_back(mk_pair(constructor_name(cs[i++]), e));
+            for (expr const & e : m.get_projs()) terms.push_back(mk_pair(name("_proj"), e));
+            for (expr const & e : m.get_proj_eqs()) terms.push_back(mk_pair(name("_projEq"), e));
+            if (optional<expr> eta = m.get_eta()) terms.push_back(mk_pair(name("_eta"), *eta));
         }
-        for (recursor_model const & m : m_rec_models) {
-            terms.push_back(m.get_value());
-            for (expr const & e : m.get_rules()) terms.push_back(e);
+        for (size_t k = 0; k < m_recs.size(); k++) {
+            terms.push_back(mk_pair(m_recs[k].get_name(), m_rec_models[k].get_value()));
+            for (expr const & e : m_rec_models[k].get_rules()) terms.push_back(mk_pair(name("_rule"), e));
         }
         type_checker checker(m_env, m_diag, definition_safety::safe);
-        expr value = terms[0];
+        expr value = terms[0].second;
         expr type  = checker.infer(value);
         for (size_t i = terms.size(); i > 0; i--)
-            value = mk_let(name("_model"), checker.infer(terms[i - 1]), terms[i - 1], value);
+            value = mk_let(terms[i - 1].first, checker.infer(terms[i - 1].second), terms[i - 1].second, value);
         env.add_core(constant_info(definition_val(model_name, names(lps), type, value, reducibility_hints::mk_opaque(),
                                                   definition_safety::safe, names(model_name, names()))));
     }

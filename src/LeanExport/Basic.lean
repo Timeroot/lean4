@@ -410,6 +410,10 @@ public partial def dumpConstant (c : Name) : M Unit := do
         ("recs", recursorValsJson.toJson),
       ])
     ]
+    -- a modeled block is checked again from its model, which the kernel recorded with it
+    let modelName := mkModeledInductiveModelName baseIndVal.all.head!
+    if ((← read).env.find? modelName).isSome then
+      dumpConstant modelName
   | .ctorInfo val => dumpConstant val.induct
   | .recInfo val =>
     for indName in val.all do

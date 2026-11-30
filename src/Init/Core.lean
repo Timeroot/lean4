@@ -1027,6 +1027,13 @@ The result of casting a term with `cast` is heterogeneously equal to the origina
 theorem cast_heq {α β : Sort u} : (h : α = β) → (a : α) → cast h a ≍ a
   | rfl, a => HEq.refl a
 
+/-- Functions on one domain are heterogeneously equal when they are pointwise. -/
+theorem HEq.funext {α : Sort u} {β β' : α → Sort v} {f : (x : α) → β x} {f' : (x : α) → β' x}
+    (h : ∀ x, f x ≍ f' x) : f ≍ f' := by
+  have : β = β' := _root_.funext fun x => type_eq_of_heq (h x)
+  subst this
+  exact heq_of_eq (_root_.funext fun x => eq_of_heq (h x))
+
 variable {a b c d : Prop}
 
 theorem iff_iff_implies_and_implies {a b : Prop} : (a ↔ b) ↔ (a → b) ∧ (b → a) :=

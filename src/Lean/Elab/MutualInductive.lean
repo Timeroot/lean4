@@ -16,6 +16,7 @@ import Lean.Meta.Constructions.CtorIdx
 import Lean.Meta.Constructions.CtorElim
 import Lean.Meta.IndPredBelow
 import Lean.Meta.Injective
+import Lean.Meta.ModeledInductive
 import Init.Data.List.MapIdx
 import Init.Omega
 
@@ -1249,10 +1250,12 @@ private def addAuxRecs (indTypes : List InductiveType) : TermElabM Unit := do
       let auxRecName := indType.name ++ `rec |>.appendIndexAfter i
       let env ← getEnv
       let some const := env.toKernelEnv.find? auxRecName | break
-      let res ← env.addConstAsync auxRecName .recursor
-      res.commitConst res.asyncEnv (info? := const)
-      res.commitCheckEnv res.asyncEnv
-      setEnv res.mainEnv
+      -- a modeled declaration names its auxiliary recursors itself, and has them added already
+      unless env.containsOnBranch auxRecName do
+        let res ← env.addConstAsync auxRecName .recursor
+        res.commitConst res.asyncEnv (info? := const)
+        res.commitCheckEnv res.asyncEnv
+        setEnv res.mainEnv
       i := i + 1
 
 private def mkReplaceIndFVars (views : Array InductiveView) (indFVars : Array Expr)
@@ -1430,7 +1433,10 @@ private def addAndFinalizeInductiveDecl (context : AddAndFinalizeContext) : Term
     let indTypes ← replaceIndFVarsWithConsts context.views context.indFVars context.levelParams context.numVars context.numParams context.indTypes
     let decl := Declaration.inductDecl context.levelParams context.numParams indTypes context.isUnsafe
     Term.ensureNoUnassignedMVars decl
-    addDecl decl
+    if Meta.ModeledInductive.inductive.modeled.get (← getOptions) then
+      Meta.ModeledInductive.addInductive decl
+    else
+      addDecl decl
     addAuxRecs indTypes
     buildFinalizeContext context.elabs' context.levelParams context.vars context.params context.views context.indFVars context.rs
 

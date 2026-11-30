@@ -611,4 +611,76 @@ end ConstantInfo
 def mkRecName (declName : Name) : Name :=
   Name.mkStr declName "rec"
 
+/-- The constant in which the kernel records the model of a modeled inductive declaration whose
+first type is `first`. -/
+def mkModeledInductiveModelName (first : Name) : Name :=
+  Name.mkStr first "_model"
+
+/-- The `let`s of `e`, named, in order. -/
+private def modelLets : Expr → Array (Name × Expr) → Array (Name × Expr)
+  | .letE n _ v b _, acc => modelLets b (acc.push (n, v))
+  | _, acc => acc
+
+/-- The values of the `let`s named `tag` from position `i` on, and the position after them. -/
+private def modelTagged (binds : Array (Name × Expr)) (tag : Name) (i : Nat) : Array Expr × Nat :=
+  go binds.size i #[]
+where
+  go : Nat → Nat → Array Expr → Array Expr × Nat
+    | 0, i, acc => (acc, i)
+    | fuel + 1, i, acc =>
+      match binds[i]? with
+      | some (n, v) => if n == tag then go fuel (i + 1) (acc.push v) else (acc, i)
+      | none => (acc, i)
+
+/--
+The `ModeledInductiveDecl` that added the inductive block of `info`, rebuilt from the constants
+`find?` gives, if the block was added as one: its model is read off the `let`s of
+`<first type>._model`, which the kernel names for their roles.
+-/
+def ModeledInductiveDecl.ofConstants? (find? : Name → Option ConstantInfo) (info : InductiveVal) :
+    Except String (Option ModeledInductiveDecl) := do
+  let some first := info.all.head? | return none
+  let some (.defnInfo m) := find? (mkModeledInductiveModelName first) | return none
+  let binds := modelLets m.value #[]
+  let nameAt (i : Nat) : Option Name := binds[i]?.map (·.1)
+  let mut i := 0
+  let mut types := #[]
+  let mut typeModels := #[]
+  for J in info.all do
+    let some (.inductInfo jv) := find? J | throw s!"'{J}' is not an inductive type"
+    unless nameAt i == some J do throw s!"the model of '{J}' is missing"
+    let tm := binds[i]!.2
+    i := i + 1
+    let mut ctors := #[]
+    let mut ctorModels := #[]
+    for c in jv.ctors do
+      let some (.ctorInfo cv) := find? c | throw s!"'{c}' is not a constructor"
+      unless nameAt i == some c do throw s!"the model of '{c}' is missing"
+      ctors := ctors.push { name := c, type := cv.type : Constructor }
+      ctorModels := ctorModels.push binds[i]!.2
+      i := i + 1
+    let (projs, i1) := modelTagged binds `_proj i
+    let (projEqs, i2) := modelTagged binds `_projEq i1
+    let (etas, i3) := modelTagged binds `_eta i2
+    i := i3
+    types := types.push { name := J, type := jv.type, ctors := ctors.toList : InductiveType }
+    typeModels := typeModels.push
+      { type := tm, ctors := ctorModels.toList, projs := projs.toList, projEqs := projEqs.toList, eta? := etas[0]? : InductiveTypeModel }
+  let (recursors, recursorModels) ← recs binds i binds.size #[] #[]
+  return some {
+    levelParams := info.levelParams, numParams := info.numParams, types := types.toList
+    recursors := recursors.toList, numNested := info.numNested
+    typeModels := typeModels.toList, recursorModels := recursorModels.toList }
+where
+  recs (binds : Array (Name × Expr)) (i : Nat) :
+      Nat → Array RecursorVal → Array RecursorModel → Except String (Array RecursorVal × Array RecursorModel)
+    | 0, rs, ms => pure (rs, ms)
+    | fuel + 1, rs, ms =>
+      match binds[i]? with
+      | none => pure (rs, ms)
+      | some (r, value) => do
+        let some (.recInfo rv) := find? r | throw s!"'{r}' is not a recursor"
+        let (rules, i') := modelTagged binds `_rule (i + 1)
+        recs binds i' fuel (rs.push rv) (ms.push { value, rules := rules.toList })
+
 end Lean
