@@ -64,29 +64,45 @@ def tryBlock (label : String) (ns c2 : Name) : MetaM Unit := do
   catch e => IO.println s!"{label}: {(← e.toMessageData.toString).splitOn "\n" |>.head!}"
 
 -- the normal case: a fresh name
-/-- info: c2 = I2.c         (fresh name)            : (kernel) application type mismatch -/
+/--
+info: c2 = I2.c         (fresh name)            : (kernel) a mutual inductive declaration must be added as a modeled declaration (`Declaration.modeledInductDecl`)
+-/
 #guard_msgs in
 #eval tryBlock "c2 = I2.c         (fresh name)            " `case1 `case1.I2.c
 -- c2 names a constructor of ANOTHER type
-/-- info: c2 = Nat.succ     (ctor of Nat, 1 field)  : (kernel) application type mismatch -/
+/--
+info: c2 = Nat.succ     (ctor of Nat, 1 field)  : (kernel) a mutual inductive declaration must be added as a modeled declaration (`Declaration.modeledInductDecl`)
+-/
 #guard_msgs in
 #eval tryBlock "c2 = Nat.succ     (ctor of Nat, 1 field)  " `case2 ``Nat.succ
-/-- info: c2 = PUnit.unit   (ctor of PUnit, 0 fields): (kernel) application type mismatch -/
+/--
+info: c2 = PUnit.unit   (ctor of PUnit, 0 fields): (kernel) a mutual inductive declaration must be added as a modeled declaration (`Declaration.modeledInductDecl`)
+-/
 #guard_msgs in
 #eval tryBlock "c2 = PUnit.unit   (ctor of PUnit, 0 fields)" `case3 ``PUnit.unit
 -- c2 names a constant that is NOT a constructor: the downcast reads a record of another layout
-/-- info: c2 = Empty        (an inductive type)     : (kernel) application type mismatch -/
+/--
+info: c2 = Empty        (an inductive type)     : (kernel) a mutual inductive declaration must be added as a modeled declaration (`Declaration.modeledInductDecl`)
+-/
 #guard_msgs in
 #eval tryBlock "c2 = Empty        (an inductive type)     " `case4 ``Empty
-/-- info: c2 = False        (an inductive type)     : (kernel) application type mismatch -/
+/--
+info: c2 = False        (an inductive type)     : (kernel) a mutual inductive declaration must be added as a modeled declaration (`Declaration.modeledInductDecl`)
+-/
 #guard_msgs in
 #eval tryBlock "c2 = False        (an inductive type)     " `case5 ``False
-/-- info: c2 = id           (a definition)          : (kernel) application type mismatch -/
+/--
+info: c2 = id           (a definition)          : (kernel) a mutual inductive declaration must be added as a modeled declaration (`Declaration.modeledInductDecl`)
+-/
 #guard_msgs in
 #eval tryBlock "c2 = id           (a definition)          " `case6 ``id
-/-- info: c2 = Nat.add      (a definition)          : (kernel) application type mismatch -/
+/--
+info: c2 = Nat.add      (a definition)          : (kernel) a mutual inductive declaration must be added as a modeled declaration (`Declaration.modeledInductDecl`)
+-/
 #guard_msgs in
 #eval tryBlock "c2 = Nat.add      (a definition)          " `case7 ``Nat.add
-/-- info: c2 = propext      (an axiom)              : (kernel) application type mismatch -/
+/--
+info: c2 = propext      (an axiom)              : (kernel) a mutual inductive declaration must be added as a modeled declaration (`Declaration.modeledInductDecl`)
+-/
 #guard_msgs in
 #eval tryBlock "c2 = propext      (an axiom)              " `case8 ``propext

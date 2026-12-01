@@ -38,6 +38,7 @@ structure Sig where
   levelParams : List Name
   numParams : Nat
   types : Array InductiveType
+  isUnsafe : Bool := false
   deriving Inhabited
 
 def isNotZero : Level → Bool
@@ -84,11 +85,11 @@ def addTemp (d : Declaration) : MetaM Unit := do
 def withAxioms (sig : Sig) (k : MetaM α) : MetaM α := withoutModifyingEnv do
   for t in sig.types do
     unless (← getEnv).contains t.name do
-      addTemp <| .axiomDecl { name := t.name, levelParams := sig.levelParams, type := t.type, isUnsafe := false }
+      addTemp <| .axiomDecl { name := t.name, levelParams := sig.levelParams, type := t.type, isUnsafe := sig.isUnsafe }
   for t in sig.types do
     for c in t.ctors do
       unless (← getEnv).contains c.name do
-        addTemp <| .axiomDecl { name := c.name, levelParams := sig.levelParams, type := c.type, isUnsafe := false }
+        addTemp <| .axiomDecl { name := c.name, levelParams := sig.levelParams, type := c.type, isUnsafe := sig.isUnsafe }
   k
 
 /-! ## Nested occurrences -/
@@ -552,7 +553,7 @@ def Enc.at (e : Enc) (lvls : List Level) (params : Array Expr) (j : Nat) (idx : 
   return mkApp (mkAppN (.const e.name lvls) params) (← e.sum.inj j (← packValue tele e.numIndices[j]! idx))
 
 /-- Replace the block's types applied at the parameters, `I_j params idx`, by `Enc`. -/
-def Enc.replace (e : Enc) (names : Array Name) (lvls : List Level) (_params : Array Expr) (np : Nat)
+partial def Enc.replace (e : Enc) (names : Array Name) (lvls : List Level) (_params : Array Expr) (np : Nat)
     (t : Expr) : MetaM Expr := do
   let rec go (t : Expr) : MetaM Expr := do
     if let .const n _ := t.getAppFn then
@@ -563,11 +564,20 @@ def Enc.replace (e : Enc) (names : Array Name) (lvls : List Level) (_params : Ar
           -- the indices may themselves not mention the block
           return mkApp (mkAppN (.const e.name lvls) (args.extract 0 np))
             (← e.sum.inj j (← packValue (← instantiateForall tele #[]) e.numIndices[j]! (args.extract np args.size)))
+    -- under binders at locals: the indices are packed by their types
     match t with
     | .app f a => return t.updateApp! (← go f) (← go a)
-    | .lam _ d b _ => return t.updateLambdaE! (← go d) (← go b)
-    | .forallE _ d b _ => return t.updateForallE! (← go d) (← go b)
-    | .letE _ ty v b _ => return t.updateLetE! (← go ty) (← go v) (← go b)
+    | .lam n d b bi =>
+      let d ← go d
+      withLocalDecl n bi d fun x => do kLam #[x] (← go (b.instantiate1 x))
+    | .forallE n d b bi =>
+      let d ← go d
+      withLocalDecl n bi d fun x => do kPi #[x] (← go (b.instantiate1 x))
+    | .letE n ty v b nd =>
+      let ty ← go ty
+      let v ← go v
+      let b ← withLocalDeclD n ty fun x => do return (← go (b.instantiate1 x)).abstract #[x]
+      return .letE n ty v b nd
     | .mdata _ b => return t.updateMData! (← go b)
     | .proj _ _ b => return t.updateProj! (← go b)
     | t => return t
@@ -1438,27 +1448,42 @@ def build (sig : Sig) (res : Result) : MetaM (Array Declaration × ModeledInduct
 end NModel
 
 
-register_builtin_option inductive.modeled : Bool := {
-  defValue := false
-  descr := "add mutual and nested inductive types as modeled declarations (`Declaration.modeledInductDecl`), with a model built outside the kernel"
-}
+/-- The constants, besides those of the block and of the types its fields mention, that the model
+of a mutual or nested block can use: what an export of a block added without a model (to be checked
+again with a model built then) must carry. -/
+def supportConstants : List Name :=
+  [``Eq, ``Eq.refl, ``Eq.ndrec, ``HEq, ``HEq.refl, ``HEq.symm, ``HEq.trans, ``HEq.funext, ``cast, ``cast_heq,
+   ``congrArg, ``funext, ``eq_of_heq, ``heq_of_eq, ``PSum, ``PSigma, ``PSigma.fst, ``PSigma.snd, ``PUnit, ``True]
 
 open KRec in
-/-- Add an inductive declaration; a safe mutual or nested one as a modeled declaration. -/
+/--
+Add an inductive declaration: a mutual or nested one as a modeled declaration, with its recursors
+computed here and (if it is safe) a model built from one inductive type without nested occurrences;
+the kernel adds only single inductive types without nested occurrences itself.
+-/
 def addInductive (decl : Declaration) : MetaM Unit := withOptions (Elab.async.set · false) do
   let .inductDecl lps np types isUnsafe := decl | addDecl decl
-  if isUnsafe then return ← addDecl decl
-  let sig : Sig := { levelParams := lps, numParams := np, types := types.toArray }
+  let sig : Sig := { levelParams := lps, numParams := np, types := types.toArray, isUnsafe }
   if types.length == 1 && (← elimNested sig).aux.isEmpty then return ← addDecl decl
   let res ← recursors sig
+  if isUnsafe then
+    return ← addDecl (.modeledInductDecl {
+      levelParams := lps, numParams := np, types, recursors := res.recs.toList, numNested := res.numNested
+      typeModels := [], recursorModels := [], isReflexive := res.isReflexive, isUnsafe := true })
   if res.numNested > 0 then
     let (decls, d) ← NModel.build sig res
     for x in decls do addDecl x
-    addDecl (.modeledInductDecl d)
-  else if types.length > 1 then
+    addDecl (.modeledInductDecl { d with isReflexive := res.isReflexive })
+  else
     let (encDecl, d) ← MModel.build sig res.recs
     addDecl encDecl
-    addDecl (.modeledInductDecl d)
-  else addDecl decl
+    addDecl (.modeledInductDecl { d with isReflexive := res.isReflexive })
+
+/-- `addInductive`, on a kernel environment: for checking a mutual or nested inductive declaration
+again that was added without a model (by a kernel with mutual and nested inductive support). -/
+def addInductiveToKernelEnv (kenv : Kernel.Environment) (decl : Declaration) : IO Kernel.Environment := do
+  let env := Environment.ofKernelEnv kenv
+  let (_, s) ← ((addInductive decl).run' {} {}).toIO { fileName := "<replay>", fileMap := default } { env }
+  return s.env.toKernelEnv
 
 end Lean.Meta.ModeledInductive

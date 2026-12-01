@@ -3,8 +3,6 @@
 import LeanCheckerTests.OpenPrivate
 
 set_option Elab.async false
-set_option inductive.modeled true
-
 inductive Rose where
   | node : Nat → List Rose → Rose
 

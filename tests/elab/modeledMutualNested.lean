@@ -1,9 +1,8 @@
 /-!
-Mutual and nested inductive types elaborated as modeled declarations (`inductive.modeled`): the
-kernel checks a model built outside it instead of its own mutual and nested inductive support, and
-the elaborator's constructions on top (recursion, `match`, `deriving`, `decide`) work as before.
+Mutual and nested inductive types, which the kernel adds only as modeled declarations (with a model
+built outside it): the elaborator's constructions on top (recursion, `match`, `deriving`, `decide`)
+work as they did when the kernel had mutual and nested inductive support.
 -/
-set_option inductive.modeled true
 
 mutual
 inductive Even : Nat → Prop

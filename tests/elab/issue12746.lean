@@ -46,15 +46,11 @@ private def addInductive (name : Name) (numParams : Nat) (type : Expr) (ctors : 
 #guard_msgs in
 #eval addInductive `Control (numParams := 0) (mkSort 1) []
 
-/--
-error: (kernel) invalid inductive datatype declaration, incorrect number of parameters
--/
+/-- error: (kernel) number of parameters mismatch in inductive datatype declaration -/
 #guard_msgs in
 #eval addInductive `Wide0 (numParams := 4294967296) (mkSort 1) []
 
-/--
-error: (kernel) invalid inductive datatype declaration, incorrect number of parameters
--/
+/-- error: (kernel) number of parameters mismatch in inductive datatype declaration -/
 #guard_msgs in
 #eval addInductive `Wide1 (numParams := 4294967297) (.forallE `x (mkSort 1) (mkSort 1) .default) []
 

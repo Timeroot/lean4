@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison, Sebastian Ullrich
 -/
 import Lean.Replay
+import Lean.Meta.ModeledInductive
 import LeanExport.Parse
 
 open Lean
@@ -25,7 +26,7 @@ def checkExport (args : List String) (silent : Bool) : IO UInt32 := do
     let quotTargets := [`Quot.mk, `Quot.lift, `Quot.ind]
     let kernelConstMap := quotTargets.foldl (init := origConstMap) (·.erase ·)
     try
-      kernelEnv ← kernelEnv.replay kernelConstMap
+      kernelEnv ← kernelEnv.replay kernelConstMap (addInductive? := (Lean.Meta.ModeledInductive.supportConstants, Lean.Meta.ModeledInductive.addInductiveToKernelEnv))
       println "Lean default kernel accepts the solution" silent
     catch e =>
       println s!"Lean default kernel rejects the solution: {e}" silent

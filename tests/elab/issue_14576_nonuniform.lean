@@ -148,7 +148,7 @@ info: num parameters: 0, universe parameters: []
 inductive H : Type → Type
   | H.mk : L (H (H Nat)) → H Nat
 ---
-info: accepted
+error: (kernel) arg #1 of 'H.mk' contains a non valid occurrence of the datatypes being declared
 -/
 #guard_msgs in
 mkselfindex
@@ -170,7 +170,7 @@ info: num parameters: 1, universe parameters: []
 inductive V : Type → Type
   | V.mk : (p : IdT Type) → L (V p) → V p
 ---
-info: accepted
+error: (kernel) arg #2 of 'V.mk' contains a non valid occurrence of the datatypes being declared
 -/
 #guard_msgs in
 mkdefeqparam
@@ -192,7 +192,7 @@ inductive C : Type → Type
   | C.mk : let x := Nat;
 Type → C x
 ---
-error: (kernel) invalid inductive datatype declaration, incorrect number of parameters
+error: (kernel) invalid return type for 'C.mk'
 -/
 #guard_msgs in
 mkletparam

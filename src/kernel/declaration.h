@@ -439,6 +439,8 @@ public:
     nat const & get_nnested() const { return static_cast<nat const &>(field(4)); }
     inductive_type_models const & get_type_models() const { return static_cast<inductive_type_models const &>(field(5)); }
     recursor_models const & get_recursor_models() const { return static_cast<recursor_models const &>(field(6)); }
+    bool is_reflexive() const;
+    bool is_unsafe() const;
 };
 
 enum class quot_kind { Type, Mk, Lift, Ind };

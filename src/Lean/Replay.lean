@@ -32,6 +32,9 @@ namespace Replay
 
 structure Context where
   newConstants : Std.HashMap Name ConstantInfo
+  /-- Adds a mutual or nested inductive declaration that was added without a model, building one
+  from the constants listed (replayed first, if they are to be replayed). -/
+  addInductive? : Option (List Name × (Kernel.Environment → Declaration → IO Kernel.Environment))
 
 structure State where
   env : Kernel.Environment
@@ -145,7 +148,15 @@ partial def replayConstant (name : Name) : M Unit := do
             unless (← get).env.find? modelName == some model do
               throw <| .userError s!"Invalid model {modelName}"
           | .ok none =>
-            addDecl (Declaration.inductDecl lparams nparams types false)
+            let decl := Declaration.inductDecl lparams nparams types false
+            -- a mutual or nested block, from a kernel that added it itself: with a model built now
+            if let some (support, add) := (← read).addInductive? then
+              if all.length > 1 || info.numNested > 0 then
+                for c in support do replayConstant c
+                let env ← add (← get).env decl
+                modify fun s => { s with env }
+              else addDecl decl
+            else addDecl decl
           -- The kernel computes the remaining fields (`numIndices`, `isRec`, ...) itself;
           -- the stored values must agree with them.
           for val in all do
@@ -207,7 +218,8 @@ Throws a `IO.userError` if the kernel rejects a constant,
 or if there are malformed inductive types, recursors or constructors,
 or if a key of `newConstants` differs from the name of the constant stored under it.
 -/
-public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.Environment) :
+public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.Environment)
+    (addInductive? : Option (List Name × (Kernel.Environment → Declaration → IO Kernel.Environment)) := none) :
     IO Kernel.Environment := do
   let mut remaining : NameSet := ∅
   for (n, ci) in newConstants.toList do
@@ -220,7 +232,7 @@ public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.E
     if !ci.isUnsafe && !ci.isPartial then
       remaining := remaining.insert n
   let (_, s) ← StateRefT'.run (s := { env, remaining }) do
-    ReaderT.run (r := { newConstants }) do
+    ReaderT.run (r := { newConstants, addInductive? }) do
       -- The kernel unfolds string literals to `String.ofList [Char.ofNat n, ...]`
       -- (see `string_lit_to_constructor`), so these constants are needed to check any declaration
       -- that reduces a string literal, but `getUsedConstants` does not report them.

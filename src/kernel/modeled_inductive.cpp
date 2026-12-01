@@ -52,19 +52,24 @@ class add_modeled_inductive_fn {
     names                         m_all;
     /* Each declared constant: the level parameters and the term it is interpreted by. */
     name_map<pair<names, expr>>   m_model;
+    name_set                      m_block;  /* the declared constants */
+    bool                          m_unsafe;
+    bool                          m_reflexive;  /* as the declaration records it */
     buffer<size_t>                m_nindices;
     buffer<level>                 m_result_levels;
 
     [[noreturn]] void fail(sstream const & strm) const { throw kernel_exception(m_env, strm); }
 
-    type_checker tc(environment const & env) { return type_checker(env, m_lctx, m_diag, definition_safety::safe); }
+    type_checker tc(environment const & env) {
+        return type_checker(env, m_lctx, m_diag, m_unsafe ? definition_safety::unsafe : definition_safety::safe);
+    }
 
     expr mk_local_decl_for(expr const & t) {
         lean_assert(is_pi(t));
         return m_lctx.mk_local_decl(m_ngen, binding_name(t), consume_type_annotations(binding_domain(t)), binding_info(t));
     }
 
-    bool is_block_const(name const & n) const { return static_cast<bool>(m_model.find(n)); }
+    bool is_block_const(name const & n) const { return m_block.contains(n); }
 
     bool has_block_occ(expr const & e) const {
         return static_cast<bool>(find(e, [&](expr const & e, unsigned) {
@@ -100,8 +105,14 @@ class add_modeled_inductive_fn {
             fail(sstream() << "the model of '" << n << "' does not have the type it must have");
     }
 
-    /* `Eq` and `HEq`, which the model's proofs are stated with, must be the equalities of Lean. */
-    void check_equalities() {
+    /* `Eq` and `HEq`, which the model's proofs are stated with, must be the equalities of Lean; each
+       is checked when the first statement with it is made. */
+    bool m_eq_checked  = false;
+    bool m_heq_checked = false;
+
+    void check_eq() {
+        if (m_eq_checked) return;
+        m_eq_checked = true;
         local_ctx lctx;
         name_generator g;
         {
@@ -120,6 +131,13 @@ class add_modeled_inductive_fn {
             if (lctx.mk_pi({beta, a}, eq_a_a) != refl.get_type())
                 fail(sstream() << "a modeled inductive declaration requires 'Eq.refl' of the expected type");
         }
+    }
+
+    void check_heq() {
+        if (m_heq_checked) return;
+        m_heq_checked = true;
+        local_ctx lctx;
+        name_generator g;
         {
             optional<constant_info> heq = m_env.find("HEq");
             if (!heq || !heq->is_inductive() || length(heq->get_lparams()) != 1 || length(heq->to_inductive_val().get_cnstrs()) != 1)
@@ -140,12 +158,14 @@ class add_modeled_inductive_fn {
     }
 
     expr mk_eq(type_checker & checker, expr const & a, expr const & b) {
+        check_eq();
         expr A = checker.infer(a);
         level l = sort_level(checker.ensure_sort(checker.infer(A)));
         return mk_app(mk_constant("Eq", {l}), A, a, b);
     }
 
     expr mk_heq(type_checker & checker, expr const & a, expr const & b) {
+        check_heq();
         expr A = checker.infer(a);
         expr B = checker.infer(b);
         level l = sort_level(checker.ensure_sort(checker.infer(A)));
@@ -269,7 +289,8 @@ class add_modeled_inductive_fn {
             buffer<name> cnstr_names;
             for (constructor const & c : t.get_cnstrs()) cnstr_names.push_back(constructor_name(c));
             env.add_core(constant_info(inductive_val(t.get_name(), m_lparams, t.get_type(), m_nparams, m_nindices[j],
-                                                     m_all, names(cnstr_names), m_nnested, rec, false, reflexive)));
+                                                     m_all, names(cnstr_names), m_nnested, rec, m_unsafe,
+                                                     reflexive || m_reflexive)));
         }
         for (inductive_type const & t : m_types) {
             size_t cidx = 0;
@@ -277,14 +298,14 @@ class add_modeled_inductive_fn {
                 size_t arity = 0;
                 for (expr it = constructor_type(c); is_pi(it); it = binding_body(it)) arity++;
                 env.add_core(constant_info(constructor_val(constructor_name(c), m_lparams, constructor_type(c), t.get_name(),
-                                                           cidx, m_nparams, arity - m_nparams, false)));
+                                                           cidx, m_nparams, arity - m_nparams, m_unsafe)));
                 cidx++;
             }
         }
         for (recursor_val const & r : m_recs) {
             env.add_core(constant_info(recursor_val(r.get_name(), r.get_lparams(), r.get_type(), m_all, r.get_nparams(),
                                                     r.get_nindices(), r.get_nmotives(), r.get_nminors(), r.get_rules(),
-                                                    r.is_k(), false)));
+                                                    r.is_k(), m_unsafe)));
         }
         return env;
     }
@@ -307,7 +328,7 @@ class add_modeled_inductive_fn {
     }
 
     /** \brief Each rule of `r`: type-preserving in `env`, and proved by the model. */
-    void check_rules(environment const & env, recursor_val const & r, recursor_model const & rm) {
+    void check_rules(environment const & env, recursor_val const & r, recursor_model const * rm) {
         flet<local_ctx> save(m_lctx, m_lctx);
         levels rlvls = lparams_to_levels(r.get_lparams());
         expr t = r.get_type();
@@ -340,8 +361,8 @@ class add_modeled_inductive_fn {
         buffer<recursor_rule> rules;
         to_buffer(r.get_rules(), rules);
         buffer<expr> proofs;
-        to_buffer(rm.get_rules(), proofs);
-        if (rules.size() != proofs.size())
+        if (rm) to_buffer(rm->get_rules(), proofs);
+        if (rm && rules.size() != proofs.size())
             fail(sstream() << "the model of '" << r.get_name() << "' has " << proofs.size() << " rule proofs, expected " << rules.size());
         for (size_t k = 0; k < rules.size(); k++) {
             recursor_rule const & rule = rules[k];
@@ -383,7 +404,7 @@ class add_modeled_inductive_fn {
             binders.append(prefix);
             binders.append(fields);
             expr stmt = m_lctx.mk_pi(binders, mk_eq(checker, lhs, rhs));
-            check_proof(r.get_name() + rule.get_cnstr(), r.get_lparams(), proofs[k], model_of(stmt));
+            if (rm) check_proof(r.get_name() + rule.get_cnstr(), r.get_lparams(), proofs[k], model_of(stmt));
         }
     }
 
@@ -529,7 +550,8 @@ class add_modeled_inductive_fn {
 
 public:
     add_modeled_inductive_fn(environment const & env, diagnostics * diag, modeled_inductive_decl const & d):
-        m_env(env), m_ngen(*g_modeled_fresh), m_diag(diag), m_lparams(d.get_lparams()) {
+        m_env(env), m_ngen(*g_modeled_fresh), m_diag(diag), m_lparams(d.get_lparams()),
+        m_unsafe(d.is_unsafe()), m_reflexive(d.is_reflexive()) {
         if (!d.get_nparams().is_small() || !d.get_nnested().is_small())
             throw kernel_exception(env, "invalid inductive datatype, number of parameters is too big");
         m_nparams = d.get_nparams().get_small_value();
@@ -544,6 +566,33 @@ public:
     environment operator()() {
         m_env.check_duplicated_univ_params(m_lparams);
         if (m_types.empty()) fail(sstream() << "a modeled inductive declaration must declare a type");
+        for (inductive_type const & t : m_types) {
+            m_block.insert(t.get_name());
+            for (constructor const & c : t.get_cnstrs()) m_block.insert(constructor_name(c));
+        }
+        for (recursor_val const & r : m_recs) m_block.insert(r.get_name());
+        buffer<name> all0;
+        for (inductive_type const & t : m_types) all0.push_back(t.get_name());
+        m_all = names(all0);
+        if (m_unsafe) {
+            /* no model: only what the kernel's reduction relies on */
+            if (!m_type_models.empty() || !m_rec_models.empty())
+                fail(sstream() << "an unsafe modeled inductive declaration has no model");
+            environment axiom_env = m_env;
+            for (inductive_type const & t : m_types)
+                axiom_env.add_core(constant_info(axiom_val(t.get_name(), m_lparams, t.get_type(), true)));
+            for (inductive_type const & t : m_types)
+                for (constructor const & c : t.get_cnstrs())
+                    axiom_env.add_core(constant_info(axiom_val(constructor_name(c), m_lparams, constructor_type(c), true)));
+            for (recursor_val const & r : m_recs)
+                axiom_env.add_core(constant_info(axiom_val(r.get_name(), r.get_lparams(), r.get_type(), true)));
+            check_signature(axiom_env);
+            bool rec = false;
+            environment env = declare(rec);
+            for (recursor_val const & r : m_recs)
+                check_rules(env, r, nullptr);
+            return env;
+        }
         if (m_types.size() != m_type_models.size())
             fail(sstream() << "a modeled inductive declaration must have a model for each of its types");
         if (m_recs.size() != m_rec_models.size())
@@ -565,7 +614,6 @@ public:
         m_all = names(all);
         for (size_t k = 0; k < m_recs.size(); k++)
             m_model.insert(m_recs[k].get_name(), mk_pair(m_recs[k].get_lparams(), m_rec_models[k].get_value()));
-        check_equalities();
 
         /* Everything declared, as axioms. */
         environment axiom_env = m_env;
@@ -596,7 +644,7 @@ public:
         environment env = declare(rec);
         for (size_t k = 0; k < m_recs.size(); k++) {
             check_k(env, m_recs[k]);
-            check_rules(env, m_recs[k], m_rec_models[k]);
+            check_rules(env, m_recs[k], &m_rec_models[k]);
         }
         for (size_t j = 0; j < m_types.size(); j++)
             check_structure(j, rec);

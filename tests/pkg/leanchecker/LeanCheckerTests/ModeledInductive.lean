@@ -1,7 +1,5 @@
--- Test: mutual and nested inductive types added as modeled declarations (`inductive.modeled`) are
+-- Test: mutual and nested inductive types added as modeled declarations are
 -- checked again from the models the kernel recorded with them.
-
-set_option inductive.modeled true
 
 mutual
 inductive Tm where

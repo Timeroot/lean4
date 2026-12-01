@@ -32,14 +32,28 @@ The recursor's shape gives no guarantee of injectivity or of "no junk". For exam
 
 Normalization is **not** preserved. A non-positive type such as `T` with `c : (T → T) → T` (modeled by `Unit`) admits `(fun t => T.casesOn t fun f => f t) (T.c …)`, whose reduction does not terminate. A rule's right-hand side may also call the recursor at a larger argument. Type checking terms that use such declarations may therefore diverge.
 
+## Mutual and nested inductive types
+
+The kernel adds only single inductive types without nested occurrences (`add_inductive`). A mutual or nested declaration is added by `Lean.Meta.ModeledInductive.addInductive`:
+
+* its recursors are computed in Lean, by a port of the kernel's construction (they agree exactly with what the kernel computed for every inductive block of `import Lean`);
+* a mutual block is modeled by one inductive family indexed by a `PSum` of its members' indices (packed with `PSigma`), and its rules hold by `rfl`;
+* a nested block is modeled the same way through the kernel's auxiliary mutual block, with translations `toAux`/`fromAux` between each nested occurrence and its auxiliary copy, their round trips, and the rules proved up to them;
+* an unsafe one is added as an unsafe modeled declaration, which has no model.
+
+The constants are those the kernel's own support produced, so everything built on them is unchanged.
+
+## Checking again
+
+The kernel names the `let`s of `<first type>._model` for their roles, and `ModeledInductiveDecl.ofConstants?` rebuilds the declaration from stored constants. `Lean.Replay` submits it again with its model; `leanexport` exports the model with its block, so `leanchecker --from-export` checks it. A mutual or nested block added without a model (by a kernel with its own support, as the library's stage0 build was) is checked again with a model built then (`Replay`'s `addInductive?`, which `leanchecker` sets).
+
 ## Plan
 
-1. **Mutual and nested inductives outside the kernel.** Elaborate them to a modeled declaration, using an indexed-family encoding with round trips through nested containers. Then remove `elim_nested_inductive` and the mutual handling from `add_inductive`. Check by comparing the constants each path produces.
-2. **Induction-induction and induction-recursion in user space**, with Mumi's encodings as the model, in both upper mode and lower mode (with `IR.mahlo`).
-3. **Non-positive types** such as `T` with `c : (T → T) → T`, modeled by `Unit`, without `unsafe`.
+1. Mutual and nested inductive types outside the kernel: done for stage1. A stage2 build needs `PSum`, `PSigma` and `cast_heq` ahead of `Prelude`'s nested types (`Syntax`).
+2. Induction-induction and induction-recursion in user space, with Mumi's encodings as the model, in both upper mode and lower mode (with `IR.mahlo`).
+3. Non-positive types such as `T` with `c : (T → T) → T`, modeled by `Unit`, without `unsafe`.
 
 ### Open questions
 
 
-* **Auditing.** `Lean.Replay` and external checkers re-check an inductive type by resubmitting its signature, and that is not possible for a modeled one. The model has to be kept, for example in an environment extension, so the declaration can be resubmitted as it was.
 * **Code generation.** Constructors and `casesOn` of a modeled type compile like those of any inductive type. Whether to allow that only for the mutual and nested declarations that `inductDecl` accepts today, and whether a modeled type could take its model's runtime representation (`@[csimp]` on its recursors), is not settled.

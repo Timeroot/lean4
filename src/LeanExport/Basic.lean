@@ -7,6 +7,7 @@ module
 
 prelude
 public import Lean
+import Lean.Meta.ModeledInductive
 public import Std.Data.HashMap.Basic
 
 /-!
@@ -410,10 +411,14 @@ public partial def dumpConstant (c : Name) : M Unit := do
         ("recs", recursorValsJson.toJson),
       ])
     ]
-    -- a modeled block is checked again from its model, which the kernel recorded with it
+    -- a modeled block is checked again from its model, which the kernel recorded with it; a mutual
+    -- or nested one added without a model, with a model built then, from these constants
     let modelName := mkModeledInductiveModelName baseIndVal.all.head!
     if ((← read).env.find? modelName).isSome then
       dumpConstant modelName
+    else if baseIndVal.all.length > 1 || baseIndVal.numNested > 0 then
+      for c in Lean.Meta.ModeledInductive.supportConstants do
+        if ((← read).env.find? c).isSome then dumpConstant c
   | .ctorInfo val => dumpConstant val.induct
   | .recInfo val =>
     for indName in val.all do

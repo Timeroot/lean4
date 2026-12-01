@@ -144,7 +144,7 @@ bool declaration::is_unsafe() const {
     case declaration_kind::Inductive:        return inductive_decl(*this).is_unsafe();
     case declaration_kind::Quot:             return false;
     case declaration_kind::MutualDefinition: return true;
-    case declaration_kind::ModeledInductive: return false;
+    case declaration_kind::ModeledInductive: return modeled_inductive_decl(*this).is_unsafe();
     }
     lean_unreachable();
 }
@@ -193,6 +193,15 @@ declaration mk_inductive_decl(names const & lparams, nat const & nparams, induct
 }
 
 bool inductive_decl::is_unsafe() const { return lean_is_unsafe_inductive_decl(to_obj_arg()); }
+
+extern "C" uint8 lean_modeled_inductive_decl_is_reflexive(object * d);
+extern "C" uint8 lean_modeled_inductive_decl_is_unsafe(object * d);
+bool modeled_inductive_decl::is_reflexive() const {
+    return lean_modeled_inductive_decl_is_reflexive(cnstr_get_ref(raw(), 0).to_obj_arg());
+}
+bool modeled_inductive_decl::is_unsafe() const {
+    return lean_modeled_inductive_decl_is_unsafe(cnstr_get_ref(raw(), 0).to_obj_arg());
+}
 
 // =======================================
 // Constant info

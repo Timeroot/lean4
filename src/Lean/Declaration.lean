@@ -379,7 +379,21 @@ structure ModeledInductiveDecl where
   typeModels : List InductiveTypeModel
   /-- One for each member of `recursors`, in order. -/
   recursorModels : List RecursorModel
+  /--
+  Recorded in each `InductiveVal` with the kernel's own finding (a constructor taking a function into
+  the block): for a block with nested occurrences, the kernel's mutual and nested inductive support
+  found it among the nested types' constructors too. Nothing in the kernel depends on it.
+  -/
+  isReflexive : Bool := false
+  /-- An unsafe declaration has no model, and its constants are unsafe. -/
+  isUnsafe : Bool := false
   deriving Inhabited, BEq
+
+@[export lean_modeled_inductive_decl_is_reflexive]
+def ModeledInductiveDecl.isReflexiveEx (d : ModeledInductiveDecl) : Bool := d.isReflexive
+
+@[export lean_modeled_inductive_decl_is_unsafe]
+def ModeledInductiveDecl.isUnsafeEx (d : ModeledInductiveDecl) : Bool := d.isUnsafe
 
 /-- Declaration object that can be sent to the kernel. -/
 inductive Declaration where
@@ -435,7 +449,7 @@ def Declaration.getNames : Declaration → List Name
   | .inductDecl _ _ types _ => types.flatMap fun t => t.name :: (t.name.appendCore `rec) :: t.ctors.map (·.name)
   | .modeledInductDecl d    =>
     d.types.flatMap (fun t => t.name :: t.ctors.map (·.name)) ++ d.recursors.map (·.name) ++
-      (d.types.head?.map (·.name.str "_model")).toList
+      (if d.isUnsafe then [] else (d.types.head?.map (·.name.str "_model")).toList)
 
 @[specialize] def Declaration.foldExprM {α} {m : Type → Type} [Monad m] (d : Declaration) (f : α → Expr → m α) (a : α) : m α :=
   match d with
@@ -670,7 +684,8 @@ def ModeledInductiveDecl.ofConstants? (find? : Name → Option ConstantInfo) (in
   return some {
     levelParams := info.levelParams, numParams := info.numParams, types := types.toList
     recursors := recursors.toList, numNested := info.numNested
-    typeModels := typeModels.toList, recursorModels := recursorModels.toList }
+    typeModels := typeModels.toList, recursorModels := recursorModels.toList
+    isReflexive := info.isReflexive }
 where
   recs (binds : Array (Name × Expr)) (i : Nat) :
       Nat → Array RecursorVal → Array RecursorModel → Except String (Array RecursorVal × Array RecursorModel)
