@@ -9,14 +9,14 @@ Write `σ` for the substitution of each declared constant by its model term, at 
 1. **Signature.** All names are fresh and distinct. Every type is closed and well typed in the environment extended by all declared constants as axioms. The types share their parameters, and each constructor returns its own type at the parameters. A recursor's type has at least `major_idx + 1` binders, syntactically, and the major premise's type is a declared type or an existing inductive type. No constructor has two rules.
 2. **Model.** Each model term is closed, uses only the declared level parameters, and has, in the current environment, the declared type under `σ`.
 3. **Rules.** For each rule `rec … (c params fields) ↦ rhs`, the kernel builds the left-hand side from the recursor's type. The constructor's parameters are read off the major premise's type, and its indices are the constructor's own. The kernel checks that the rule is type-preserving in the extended environment. It also checks that the model's proof proves `∀ prefix fields, lhs = rhs` under `σ`.
-4. **K.** K-like reduction is accepted only for a recursor whose major premise is a proposition with one constructor without fields, at the recursor's parameters.
+4. **Recursors.** A recursor is given as a `ModeledRecursor`: its name, level parameters, type, numbers of indices, motives and minor premises, and rules. The kernel completes it to a `RecursorVal` with the declaration's parameters, and enables K-like reduction exactly when the major premise is a proposition with one constructor without fields.
 5. **Projections.** `proj` applies to any type with one constructor, whatever its indices, so the model gives projections for such types.
    * **A type that is not a proposition.** The model supplies a projection for each field, and a proof `HEq (projᵢ … (c … fields)) fieldᵢ` for each. If the type also has no indices and the block is not recursive, structure eta and unit-like equality apply, and the model proves `c (proj₀ x) … = x`.
    * **A proposition.** `proj` reads only its propositional fields, up to the first data field that a later field depends on. For each of those fields, the model proves the field from any proof of the type. Proof irrelevance gives the rest.
 
 `Eq` and `HEq` must have the types of Lean's.
 
-The kernel then adds `<first type>._model`, a definition whose value `let`-binds every term and proof of the model. `CollectAxioms` follows it from each type of the block, so `#print axioms` reports the axioms the model rests on (`sorryAx`, `Classical.choice`, `IR.mahlo`, …) for everything that uses the types.
+The kernel then adds `<first type>._model`, a definition whose value `let`-binds every term and proof of the model. `CollectAxioms` follows it from each type of the block, so `#print axioms` reports the axioms the model rests on (`sorryAx`, `Classical.choice`, a reflection axiom, …) for everything that uses the types.
 
 ## Why this is sound
 
@@ -34,7 +34,7 @@ Normalization is **not** preserved. A non-positive type such as `T` with `c : (T
 
 ## Mutual and nested inductive types
 
-The kernel adds only single inductive types without nested occurrences (`add_inductive`). A mutual or nested declaration is added by `Lean.Meta.ModeledInductive.addInductive`:
+The kernel adds only single inductive types without nested occurrences (`add_inductive`). `addDecl` adds a mutual or nested `inductDecl` as a modeled declaration, through `Lean.Meta.ModeledInductive.addInductive` (installed in `addInductiveRef`, as `compileDeclsRef` is, to break the import cycle):
 
 * its recursors are computed in Lean, by a port of the kernel's construction (they agree exactly with what the kernel computed for every inductive block of `import Lean`);
 * a mutual block is modeled by one inductive family `_enc`, indexed by a type `_idx` declared with it that has a constructor for each member whose fields are that member's indices, and its rules hold by `rfl`;
@@ -47,7 +47,7 @@ The constants are those the kernel's own support produced, so everything built o
 
 ## Induction-induction and induction-recursion
 
-Nothing more is needed of the kernel. The signature is checked with all of the declared constants in scope, so a member's arity may mention another member (induction-induction) and a constructor's type may mention a recursor. A decoder (`El` of a universe `U` of codes) is a recursor with no motives and no minor premises, whose rules are its defining equations: `El (U.pi a b) ≡ (x : El a) → El (b x)` is then iota. The elaborator treats such a recursor as an ordinary function, not as an eliminator. See `tests/elab/modeledIndIndRec.lean` (`U`/`El` one universe up, and `Ctx`/`Ty : Ctx → Type`, modeled by ordinary inductive types), and Mumi's `exhibited-inductives` branch, where Mumi's lower-mode block on `IR.mahlo` is the model of `U A : Type u`: what holds there only as equations (the stages are built by `Acc.rec'`) holds by `rfl` in the declared type.
+Nothing more is needed of the kernel. The signature is checked with all of the declared constants in scope, so a member's arity may mention another member (induction-induction) and a constructor's type may mention a recursor. A decoder (`El` of a universe `U` of codes) is a recursor with no motives and no minor premises, whose rules are its defining equations: `El (U.pi a b) ≡ (x : El a) → El (b x)` is then iota. The elaborator treats such a recursor as an ordinary function, not as an eliminator. See `tests/elab/modeledIndIndRec.lean` (`U`/`El` one universe up, and `Ctx`/`Ty : Ctx → Type`, modeled by ordinary inductive types) and `tests/elab/modeledLowerIndRec.lean` (`U : Type` with `El : U → Type`, modeled by well-founded recursion over the stages of a reflection axiom `mahlo`: what holds there only as equations holds by `rfl` in the declared type).
 
 ## Checking again
 
@@ -56,7 +56,7 @@ The kernel names the `let`s of `<first type>._model` for their roles, and `Model
 ## Plan
 
 1. Mutual and nested inductive types outside the kernel: done for stage1; the models use nothing declared after `Syntax`, which a stage2 build needs. Stage2 itself is not yet built.
-2. Induction-induction and induction-recursion in user space, with Mumi's encodings as the model, in both upper mode and lower mode (with `IR.mahlo`): the kernel admits them, with hand-assembled declarations; Mumi does not yet emit them itself.
+2. Induction-induction and induction-recursion in user space, one universe up and in their own universe (with a reflection axiom): the kernel admits them, with hand-assembled declarations; no elaborator emits them yet.
 3. Non-positive types such as `T` with `c : (T → T) → T`, modeled by `Unit`, without `unsafe`.
 
 ### Open questions

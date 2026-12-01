@@ -238,12 +238,22 @@ where
       catch _ => pure ()
 
 /--
+Adds a mutual or nested inductive declaration, which the kernel admits only as a modeled declaration,
+returning `false` for any other declaration. Set by `Lean.Meta.ModeledInductive`; like
+`compileDeclsRef`, this ref breaks an import cycle.
+-/
+builtin_initialize addInductiveRef : IO.Ref (Declaration → CoreM Bool) ←
+  IO.mkRef fun _ => pure false
+
+/--
 Adds the given declaration to the environment's private scope, deriving a suitable presentation in
 the public scope if under the module system and if the declaration is not private. If `forceExpose`
 is true, exposes the declaration body, i.e. preserves the full representation in the public scope,
 independently of `Environment.isExporting` and even for theorems.
 -/
 def addDecl (decl : Declaration) (forceExpose := false) : CoreM Unit := do
+  if decl matches .inductDecl .. then
+    if ← (← addInductiveRef.get) decl then return
   addDeclCore decl forceExpose
   discard <| decl.getTopLevelNames.mapM snapshotEnvLinterOptions
 

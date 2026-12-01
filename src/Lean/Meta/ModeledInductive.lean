@@ -26,9 +26,8 @@ public section
 
 namespace Lean.Meta.ModeledInductive
 
--- from the development module `KernelRecursors`
 /-!
-The recursors the kernel builds for `inductDecl`, computed in Lean: a port of `add_inductive_fn`,
+The recursors of an inductive declaration, computed in Lean: a port of the kernel's `add_inductive_fn`,
 `elim_nested_inductive_fn` and the restoration of nested occurrences in `src/kernel/inductive.cpp`.
 -/
 
@@ -742,7 +741,7 @@ def build (sig : Sig) (recs : Array RecursorVal) : MetaM (Array Declaration × M
     levelParams := sig.levelParams
     numParams := np
     types := sig.types.toList
-    recursors := recs.toList
+    recursors := recs.toList.map .ofRecursorVal
     typeModels := typeModels.toList
     recursorModels := recModels.toList }
   return (#[idxDecl, encDecl], decl)
@@ -1469,7 +1468,7 @@ def build (sig : Sig) (res : Result) : MetaM (Array Declaration × ModeledInduct
     levelParams := sig.levelParams
     numParams := np
     types := sig.types.toList
-    recursors := res.recs.toList
+    recursors := res.recs.toList.map .ofRecursorVal
     numNested := res.numNested
     typeModels := typeModels.toList
     recursorModels := recModels.toList }
@@ -1485,35 +1484,86 @@ def supportConstants : List Name :=
   [``Eq, ``Eq.refl, ``Eq.ndrec, ``HEq, ``HEq.refl, ``cast, ``congrArg, ``funext, ``eq_of_heq, ``heq_of_eq,
    ``PUnit, ``True]
 
+/--
+The checks the kernel's `add_inductive` made of a declaration before eliminating its nested
+occurrences, with its messages: no name under the reserved prefix `_nested` (`check_no_nested_aux`);
+every occurrence of a type being declared in a constructor type applied to the declaration's
+universe levels and parameters, the bound variables `#(offset-1) … #(offset-np)` at binder depth
+`offset` (`check_uniform_ind_occs`), since eliminating nested occurrences drops their parametric
+arguments; the first type and each constructor taking the parameters, syntactically (`get_params`);
+and no constructor of the block occurring in it.
+-/
+partial def checkInductDecl (lps : List Name) (np : Nat) (types : List InductiveType) : CoreM Unit := do
+  let fail {α} (msg : String) : CoreM α := throwKernelException (.other msg)
+  let isAux (n : Name) := (`_nested).isPrefixOf n
+  for t in types do
+    for (n, e) in (t.name, t.type) :: t.ctors.map fun c => (c.name, c.type) do
+      if (e.find? fun | .const c _ => isAux c | .proj s _ _ => isAux s | _ => false).isSome then
+        fail s!"invalid declaration '{n}', it uses the reserved prefix '_nested'"
+  let names := types.map (·.name)
+  let lvls := lps.map Level.param
+  let rec go (offset : Nat) (e : Expr) : CoreM Unit := do
+    if let .const n us := e.getAppFn then
+      if names.contains n && e.getAppNumArgs ≤ np then
+        let args := e.getAppArgs
+        let ok := args.size == np && offset ≥ np && us == lvls &&
+          (List.range np).all fun i => args[i]! == .bvar (offset - 1 - i)
+        unless ok do
+          fail s!"invalid occurrence of datatype '{n}' being declared: it must be applied to the parameters and universe levels of the mutual declaration"
+        return
+    match e with
+    | .app f a => go offset f; go offset a
+    | .lam _ d b _ | .forallE _ d b _ => go offset d; go (offset + 1) b
+    | .letE _ t v b _ => go offset t; go offset v; go (offset + 1) b
+    | .mdata _ b | .proj _ _ b => go offset b
+    | _ => pure ()
+  for t in types do
+    for c in t.ctors do go 0 c.type
+  let rec pis : Expr → Nat
+    | .forallE _ _ b _ => pis b + 1
+    | _ => 0
+  for e in (types.head?.map (·.type)).toList ++ types.flatMap (·.ctors.map (·.type)) do
+    unless pis e ≥ np do
+      fail "invalid inductive datatype declaration, incorrect number of parameters"
+  -- a modeled declaration has all of its constants in scope; an inductive declaration only its types
+  let env ← getEnv
+  let ctorNames := types.flatMap (·.ctors.map (·.name)) |>.filter (!env.contains ·)
+  for t in types do
+    for e in t.type :: t.ctors.map (·.type) do
+      if let some (.const n _) := e.find? fun | .const c _ => ctorNames.contains c | _ => false then
+        throwKernelException (.unknownConstant env.toKernelEnv n)
+
 open KRec in
 /--
-Add an inductive declaration: a mutual or nested one as a modeled declaration, with its recursors
-computed here and (if it is safe) a model built from one inductive type without nested occurrences;
-the kernel adds only single inductive types without nested occurrences itself.
+Add a mutual or nested inductive declaration as a modeled declaration, with its recursors computed
+here and (if it is safe) a model built from one inductive type without nested occurrences. Returns
+`false`, adding nothing, for any other declaration: the kernel adds those itself. `addDecl` adds
+inductive declarations through this.
 -/
-def addInductive (decl : Declaration) : MetaM Unit := withOptions (Elab.async.set · false) do
-  let .inductDecl lps np types isUnsafe := decl | addDecl decl
+def addInductive (decl : Declaration) : MetaM Bool := withOptions (Elab.async.set · false) do
+  let .inductDecl lps np types isUnsafe := decl | return false
+  checkInductDecl lps np types
   let sig : Sig := { levelParams := lps, numParams := np, types := types.toArray, isUnsafe }
-  if types.length == 1 && (← elimNested sig).aux.isEmpty then return ← addDecl decl
+  if types.length == 1 && (← elimNested sig).aux.isEmpty then return false
   let res ← recursors sig
   if isUnsafe then
-    return ← addDecl (.modeledInductDecl {
-      levelParams := lps, numParams := np, types, recursors := res.recs.toList, numNested := res.numNested
-      typeModels := [], recursorModels := [], isReflexive := res.isReflexive, isUnsafe := true })
-  if res.numNested > 0 then
-    let (decls, d) ← NModel.build sig res
-    for x in decls do addDecl x
-    addDecl (.modeledInductDecl { d with isReflexive := res.isReflexive })
-  else
-    let (decls, d) ← MModel.build sig res.recs
-    for x in decls do addDecl x
-    addDecl (.modeledInductDecl { d with isReflexive := res.isReflexive })
+    addDecl (.modeledInductDecl {
+      levelParams := lps, numParams := np, types, recursors := res.recs.toList.map .ofRecursorVal
+      numNested := res.numNested, typeModels := [], recursorModels := [], isReflexive := res.isReflexive
+      isUnsafe := true })
+    return true
+  let (decls, d) ← if res.numNested > 0 then NModel.build sig res else MModel.build sig res.recs
+  for x in decls do addDecl x
+  addDecl (.modeledInductDecl { d with isReflexive := res.isReflexive })
+  return true
 
-/-- `addInductive`, on a kernel environment: for checking a mutual or nested inductive declaration
+builtin_initialize addInductiveRef.set fun decl => (addInductive decl).run'
+
+/-- `addDecl`, on a kernel environment: for checking a mutual or nested inductive declaration
 again that was added without a model (by a kernel with mutual and nested inductive support). -/
 def addInductiveToKernelEnv (kenv : Kernel.Environment) (decl : Declaration) : IO Kernel.Environment := do
   let env := Environment.ofKernelEnv kenv
-  let (_, s) ← ((addInductive decl).run' {} {}).toIO { fileName := "<replay>", fileMap := default } { env }
+  let (_, s) ← (addDecl decl).toIO { fileName := "<replay>", fileMap := default } { env }
   return s.env.toKernelEnv
 
 end Lean.Meta.ModeledInductive

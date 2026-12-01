@@ -10,7 +10,6 @@ public import Lean.Meta.Constructions.CasesOn
 public import Lean.Compiler.ImplementedByAttr
 public import Lean.Elab.PreDefinition.WF.Eqns
 import Lean.Compiler.ExternAttr
-import Lean.Meta.ModeledInductive
 
 public section
 
@@ -108,7 +107,7 @@ def validateComputedFields : M Unit := do
 def mkImplType : M Name := do
   let {name, isUnsafe, type, ctors, levelParams, numParams, lparams, params, compFieldVars, ..} ← read
   let name := name ++ `_impl
-  Meta.ModeledInductive.addInductive <| .inductDecl levelParams numParams
+  addDecl <| .inductDecl levelParams numParams
     (isUnsafe := isUnsafe) -- Note: inlining is disabled with unsafe inductives
     [{ name, type,
        ctors := ← ctors.mapM fun ctor => do

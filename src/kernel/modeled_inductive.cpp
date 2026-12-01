@@ -303,28 +303,26 @@ class add_modeled_inductive_fn {
             }
         }
         for (recursor_val const & r : m_recs) {
+            bool k = is_k(env, r);
             env.add_core(constant_info(recursor_val(r.get_name(), r.get_lparams(), r.get_type(), m_all, r.get_nparams(),
                                                     r.get_nindices(), r.get_nmotives(), r.get_nminors(), r.get_rules(),
-                                                    r.is_k(), m_unsafe)));
+                                                    k, m_unsafe)));
         }
         return env;
     }
 
-    /** \brief K-like reduction replaces any proof of the major's type by the constructor: only sound
-        for a proposition with one constructor and no fields, by proof irrelevance. */
-    void check_k(environment const & env, recursor_val const & r) {
-        if (!r.is_k()) return;
+    /** \brief K-like reduction replaces any proof of the major's type by the constructor: sound for a
+        proposition with one constructor and no fields, by proof irrelevance, and used exactly there. */
+    bool is_k(environment const & env, recursor_val const & r) {
         constant_info J = env.get(r.get_major_induct());
         inductive_val J_val = J.to_inductive_val();
-        bool ok = J_val.get_ncnstrs() == 1 && J_val.get_nparams() == r.get_nparams() &&
-                  env.get(head(J_val.get_cnstrs())).to_constructor_val().get_nfields() == 0;
-        if (ok) {
-            flet<local_ctx> save(m_lctx, m_lctx);
-            expr t = tc(env).whnf(J.get_type());
-            while (is_pi(t)) t = tc(env).whnf(instantiate(binding_body(t), mk_local_decl_for(t)));
-            ok = normalizes_to_zero(sort_level(tc(env).ensure_sort(t)));
-        }
-        if (!ok) fail(sstream() << "'" << r.get_name() << "' cannot support K-like reduction");
+        if (J_val.get_ncnstrs() != 1 || J_val.get_nparams() != r.get_nparams() ||
+            env.get(head(J_val.get_cnstrs())).to_constructor_val().get_nfields() != 0)
+            return false;
+        flet<local_ctx> save(m_lctx, m_lctx);
+        expr t = tc(env).whnf(J.get_type());
+        while (is_pi(t)) t = tc(env).whnf(instantiate(binding_body(t), mk_local_decl_for(t)));
+        return normalizes_to_zero(sort_level(tc(env).ensure_sort(t)));
     }
 
     /** \brief Each rule of `r`: type-preserving in `env`, and proved by the model. */
@@ -558,7 +556,14 @@ public:
         m_nnested = d.get_nnested().get_small_value();
         m_levels  = lparams_to_levels(m_lparams);
         to_buffer(d.get_types(), m_types);
-        to_buffer(d.get_recursors(), m_recs);
+        /* completed to recursor values: the declaration's parameters, and K-like reduction decided in `declare` */
+        for (modeled_recursor const & r : d.get_recursors()) {
+            if (!r.get_nindices().is_small() || !r.get_nmotives().is_small() || !r.get_nminors().is_small())
+                throw kernel_exception(env, sstream() << "invalid recursor '" << r.get_name() << "'");
+            m_recs.push_back(recursor_val(r.get_name(), r.get_lparams(), r.get_type(), names(), m_nparams,
+                                          r.get_nindices().get_small_value(), r.get_nmotives().get_small_value(),
+                                          r.get_nminors().get_small_value(), r.get_rules(), false, m_unsafe));
+        }
         to_buffer(d.get_type_models(), m_type_models);
         to_buffer(d.get_recursor_models(), m_rec_models);
     }
@@ -643,7 +648,6 @@ public:
         bool rec = false;
         environment env = declare(rec);
         for (size_t k = 0; k < m_recs.size(); k++) {
-            check_k(env, m_recs[k]);
             check_rules(env, m_recs[k], &m_rec_models[k]);
         }
         for (size_t j = 0; j < m_types.size(); j++)

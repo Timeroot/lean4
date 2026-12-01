@@ -415,14 +415,36 @@ public:
     bool is_unsafe() const;
 };
 
-typedef list_ref<recursor_val> recursor_vals;
+/*
+structure ModeledRecursor extends ConstantVal where
+  numIndices : Nat
+  numMotives : Nat
+  numMinors : Nat
+  rules : List RecursorRule
+*/
+class modeled_recursor : public object_ref {
+public:
+    modeled_recursor(modeled_recursor const & other):object_ref(other) {}
+    modeled_recursor(modeled_recursor && other) noexcept:object_ref(std::move(other)) {}
+    modeled_recursor & operator=(modeled_recursor const & other) { object_ref::operator=(other); return *this; }
+    modeled_recursor & operator=(modeled_recursor && other) noexcept { object_ref::operator=(std::move(other)); return *this; }
+    constant_val const & to_constant_val() const { return static_cast<constant_val const &>(cnstr_get_ref(*this, 0)); }
+    name const & get_name() const { return to_constant_val().get_name(); }
+    names const & get_lparams() const { return to_constant_val().get_lparams(); }
+    expr const & get_type() const { return to_constant_val().get_type(); }
+    nat const & get_nindices() const { return static_cast<nat const &>(cnstr_get_ref(*this, 1)); }
+    nat const & get_nmotives() const { return static_cast<nat const &>(cnstr_get_ref(*this, 2)); }
+    nat const & get_nminors() const { return static_cast<nat const &>(cnstr_get_ref(*this, 3)); }
+    recursor_rules const & get_rules() const { return static_cast<recursor_rules const &>(cnstr_get_ref(*this, 4)); }
+};
+typedef list_ref<modeled_recursor> modeled_recursors;
 
-/** rief View for manipulating declaration.modeled_induct_decl.
+/** \brief View for manipulating declaration.modeled_induct_decl.
 structure ModeledInductiveDecl where
   levelParams : List Name
   numParams : Nat
   types : List InductiveType
-  recursors : List RecursorVal
+  recursors : List ModeledRecursor
   numNested : Nat
   typeModels : List InductiveTypeModel
   recursorModels : List RecursorModel
@@ -435,7 +457,7 @@ public:
     names const & get_lparams() const { return static_cast<names const &>(field(0)); }
     nat const & get_nparams() const { return static_cast<nat const &>(field(1)); }
     inductive_types const & get_types() const { return static_cast<inductive_types const &>(field(2)); }
-    recursor_vals const & get_recursors() const { return static_cast<recursor_vals const &>(field(3)); }
+    modeled_recursors const & get_recursors() const { return static_cast<modeled_recursors const &>(field(3)); }
     nat const & get_nnested() const { return static_cast<nat const &>(field(4)); }
     inductive_type_models const & get_type_models() const { return static_cast<inductive_type_models const &>(field(5)); }
     recursor_models const & get_recursor_models() const { return static_cast<recursor_models const &>(field(6)); }

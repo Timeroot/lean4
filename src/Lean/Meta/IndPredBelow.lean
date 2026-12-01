@@ -9,7 +9,6 @@ prelude
 public import Lean.Meta.Match.MatcherApp.Basic
 import Lean.Meta.Constructions.CasesOn
 import Lean.Meta.Match.Match
-import Lean.Meta.ModeledInductive
 import Init.Data.Nat.Internal.Linear
 import Init.Omega
 
@@ -129,7 +128,7 @@ def mkBelowInductives (ctx : Context) : MetaM Unit := do
     inducts := inducts.push ind
     minorIdx := newIdx
   let nparams := ctx.params.size + ctx.motives.size
-  ModeledInductive.addInductive <| .inductDecl ctx.levelParams nparams inducts.toList false
+  Lean.addDecl <| .inductDecl ctx.levelParams nparams inducts.toList false
   for b in ctx.belowNames do
     Lean.mkCasesOn b
 

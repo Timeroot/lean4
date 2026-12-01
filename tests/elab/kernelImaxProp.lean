@@ -15,6 +15,9 @@ open Lean
 
 #eval show CoreM Unit from
   addDecl <| .inductDecl [] 0 [
+    { name := `KMDummy
+      type := .sort .zero
+      ctors := [{ name := `KMDummy.intro, type := .const `KMDummy [] }] },
     { name := `KMWeird
       type := .sort (.imax (.succ .zero) .zero)
       ctors := [{ name := `KMWeird.mk

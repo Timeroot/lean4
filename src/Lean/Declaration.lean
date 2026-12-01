@@ -164,102 +164,6 @@ structure InductiveType where
   ctors : List Constructor
   deriving Inhabited, BEq
 
-/-- The kernel compiles (mutual) inductive declarations (see `inductiveDecls`) into a set of
-    - `Declaration.inductDecl` (for each inductive datatype in the mutual Declaration),
-    - `Declaration.ctorDecl` (for each Constructor in the mutual Declaration),
-    - `Declaration.recDecl` (automatically generated recursors).
-
-    This data is used to implement iota-reduction efficiently and compile nested inductive
-    declarations.
-
-    A series of checks are performed by the kernel to check whether a `inductiveDecls`
-    is valid or not. -/
-structure InductiveVal extends ConstantVal where
-  /-- Number of parameters. A parameter is an argument to the defined type that is fixed over constructors.
-  An example of this is the `α : Type` argument in the vector constructors
-  `nil : Vector α 0` and `cons : α → Vector α n → Vector α (n+1)`.
-
-  The intuition is that the inductive type must exhibit _parametric polymorphism_ over the inductive
-  parameter, as opposed to _ad-hoc polymorphism_.
-  -/
-  numParams : Nat
-  /-- Number of indices. An index is an argument that varies over constructors.
-
-  An example of this is the `n : Nat` argument in the vector constructor `cons : α → Vector α n → Vector α (n+1)`.
-  -/
-  numIndices : Nat
-  /-- List of all (including this one) inductive datatypes in the mutual declaration containing this one -/
-  all : List Name
-  /-- List of the names of the constructors for this inductive datatype. -/
-  ctors : List Name
-  /-- Number of auxiliary data types produced from nested occurrences.
-  An inductive definition `T` is nested when there is a constructor with an argument `x : F T`,
-   where `F : Type → Type` is some suitably behaved (ie strictly positive) function (Eg `Array T`, `List T`, `T × T`, ...).  -/
-  numNested : Nat
-  /-- `true` when recursive (that is, the inductive type appears as an argument in a constructor). -/
-  isRec : Bool
-  /-- Whether the definition is flagged as unsafe. -/
-  isUnsafe : Bool
-  /-- An inductive type is called reflexive if it has at least one constructor that takes as an argument a function returning the
-  same type we are defining.
-  Consider the type:
-  ```
-  inductive WideTree where
-  | branch: (Nat -> WideTree) -> WideTree
-  | leaf: WideTree
-  ```
-  this is reflexive due to the presence of the `branch : (Nat -> WideTree) -> WideTree` constructor.
-
-  See also: 'Inductive Definitions in the system Coq Rules and Properties' by Christine Paulin-Mohring
-  Section 2.2, Definition 3
-  -/
-  isReflexive : Bool
-
-  deriving Inhabited, BEq
-
-@[export lean_mk_inductive_val]
-def mkInductiveValEx (name : Name) (levelParams : List Name) (type : Expr) (numParams numIndices : Nat)
-    (all ctors : List Name) (numNested : Nat) (isRec isUnsafe isReflexive : Bool) : InductiveVal := {
-  name := name
-  levelParams := levelParams
-  type := type
-  numParams := numParams
-  numIndices := numIndices
-  all := all
-  ctors := ctors
-  numNested := numNested
-  isRec := isRec
-  isUnsafe := isUnsafe
-  isReflexive := isReflexive
-}
-
-@[export lean_inductive_val_is_rec] def InductiveVal.isRecEx (v : InductiveVal) : Bool := v.isRec
-@[export lean_inductive_val_is_unsafe] def InductiveVal.isUnsafeEx (v : InductiveVal) : Bool := v.isUnsafe
-@[export lean_inductive_val_is_reflexive] def InductiveVal.isReflexiveEx (v : InductiveVal) : Bool := v.isReflexive
-
-def InductiveVal.numCtors (v : InductiveVal) : Nat := v.ctors.length
-def InductiveVal.isNested (v : InductiveVal) : Bool := v.numNested > 0
-def InductiveVal.numTypeFormers (v : InductiveVal) : Nat := v.all.length + v.numNested
-
-structure ConstructorVal extends ConstantVal where
-  /-- Inductive type this constructor is a member of -/
-  induct  : Name
-  /-- Constructor index (i.e., Position in the inductive declaration) -/
-  cidx    : Nat
-  /-- Number of parameters in inductive datatype. -/
-  numParams : Nat
-  /-- Number of fields (i.e., arity - nparams) -/
-  numFields : Nat
-  isUnsafe : Bool
-  deriving Inhabited, BEq
-
-@[export lean_mk_constructor_val]
-def mkConstructorValEx (name : Name) (levelParams : List Name) (type : Expr) (induct : Name) (cidx numParams numFields : Nat) (isUnsafe : Bool) : ConstructorVal := {
-  name, levelParams, type, induct, cidx, numParams, numFields, isUnsafe
-}
-
-@[export lean_constructor_val_is_unsafe] def ConstructorVal.isUnsafeEx (v : ConstructorVal) : Bool := v.isUnsafe
-
 /-- Information for reducing a recursor -/
 structure RecursorRule where
   /-- Reduction rule for this Constructor -/
@@ -269,60 +173,6 @@ structure RecursorRule where
   /-- Right hand side of the reduction rule -/
   rhs : Expr
   deriving Inhabited, BEq
-
-structure RecursorVal extends ConstantVal where
-  /-- List of all inductive datatypes in the mutual declaration that generated this recursor -/
-  all : List Name
-  /-- Number of parameters -/
-  numParams : Nat
-  /-- Number of indices -/
-  numIndices : Nat
-  /-- Number of motives -/
-  numMotives : Nat
-  /-- Number of minor premises -/
-  numMinors : Nat
-  /-- A reduction for each Constructor -/
-  rules : List RecursorRule
-  /-- It supports K-like reduction.
-  A recursor is said to support K-like reduction if one can assume it behaves
-  like `Eq` under axiom `K` --- that is, it is an inductive predicate (i.e., it lives in `Prop`),
-  it has exactly one constructor, and that constructor has 0 fields.
-
-  Examples of inductives with K-like reduction are `Eq`, `HEq`, and `True`.
-  Non-examples include those with multiple constructors (like `Or`)
-  and those whose constructor has one or more fields (like `And`, `Exists`,
-  and `Nonempty').
-  -/
-  k : Bool
-  isUnsafe : Bool
-  deriving Inhabited, BEq
-
-@[export lean_mk_recursor_val]
-def mkRecursorValEx (name : Name) (levelParams : List Name) (type : Expr) (all : List Name) (numParams numIndices numMotives numMinors : Nat)
-    (rules : List RecursorRule) (k isUnsafe : Bool) : RecursorVal := {
-  name, levelParams, type, all, numParams, numIndices,
-  numMotives, numMinors, rules, k, isUnsafe
-}
-
-@[export lean_recursor_k] def RecursorVal.kEx (v : RecursorVal) : Bool := v.k
-@[export lean_recursor_is_unsafe] def RecursorVal.isUnsafeEx (v : RecursorVal) : Bool := v.isUnsafe
-
-def RecursorVal.getMajorIdx (v : RecursorVal) : Nat :=
-  v.numParams + v.numMotives + v.numMinors + v.numIndices
-
-def RecursorVal.getFirstIndexIdx (v : RecursorVal) : Nat :=
-  v.numParams + v.numMotives + v.numMinors
-
-def RecursorVal.getFirstMinorIdx (v : RecursorVal) : Nat :=
-  v.numParams + v.numMotives
-
-/-- The inductive type of the major argument of the recursor. -/
-def RecursorVal.getMajorInduct (v : RecursorVal) : Name :=
-  go v.getMajorIdx v.type
-where
-  go
-  | 0, e => e.bindingDomain!.getAppFn.constName!
-  | n+1, e => go n e.bindingBody!
 
 /--
 How a member of a `ModeledInductiveDecl` is realized by terms of the environment it is added to.
@@ -362,6 +212,17 @@ structure RecursorModel where
   deriving Inhabited, BEq
 
 /--
+A recursor of a `ModeledInductiveDecl`: a constant whose computation rules are given. Its parameters
+are the declaration's; the kernel completes it to a `RecursorVal`, deciding K-like reduction itself.
+-/
+structure ModeledRecursor extends ConstantVal where
+  numIndices : Nat
+  numMotives : Nat
+  numMinors : Nat
+  rules : List RecursorRule
+  deriving Inhabited, BEq
+
+/--
 An inductive declaration admitted by a model: the kernel accepts any signature (mutual, nested,
 non-positive, or with members indexed by one another) together with recursors of any shape,
 provided the model realizes them. Once added, the constants are ordinary inductive types,
@@ -371,8 +232,8 @@ structure ModeledInductiveDecl where
   levelParams : List Name
   numParams : Nat
   types : List InductiveType
-  /-- The recursors, with their computation rules. Their `all` and `isUnsafe` fields are ignored. -/
-  recursors : List RecursorVal
+  /-- The recursors, with their computation rules. -/
+  recursors : List ModeledRecursor
   /-- The number of auxiliary recursors (over nested occurrences), recorded in each `InductiveVal`. -/
   numNested : Nat := 0
   /-- One for each member of `types`, in order. -/
@@ -481,6 +342,156 @@ def Declaration.getNames : Declaration → List Name
 
 @[inline] def Declaration.forExprM {m : Type → Type} [Monad m] (d : Declaration) (f : Expr → m Unit) : m Unit :=
   d.foldExprM (fun _ a => f a) ()
+
+/-- The kernel compiles (mutual) inductive declarations (see `inductiveDecls`) into a set of
+    - `Declaration.inductDecl` (for each inductive datatype in the mutual Declaration),
+    - `Declaration.ctorDecl` (for each Constructor in the mutual Declaration),
+    - `Declaration.recDecl` (automatically generated recursors).
+
+    This data is used to implement iota-reduction efficiently and compile nested inductive
+    declarations.
+
+    A series of checks are performed by the kernel to check whether a `inductiveDecls`
+    is valid or not. -/
+structure InductiveVal extends ConstantVal where
+  /-- Number of parameters. A parameter is an argument to the defined type that is fixed over constructors.
+  An example of this is the `α : Type` argument in the vector constructors
+  `nil : Vector α 0` and `cons : α → Vector α n → Vector α (n+1)`.
+
+  The intuition is that the inductive type must exhibit _parametric polymorphism_ over the inductive
+  parameter, as opposed to _ad-hoc polymorphism_.
+  -/
+  numParams : Nat
+  /-- Number of indices. An index is an argument that varies over constructors.
+
+  An example of this is the `n : Nat` argument in the vector constructor `cons : α → Vector α n → Vector α (n+1)`.
+  -/
+  numIndices : Nat
+  /-- List of all (including this one) inductive datatypes in the mutual declaration containing this one -/
+  all : List Name
+  /-- List of the names of the constructors for this inductive datatype. -/
+  ctors : List Name
+  /-- Number of auxiliary data types produced from nested occurrences.
+  An inductive definition `T` is nested when there is a constructor with an argument `x : F T`,
+   where `F : Type → Type` is some suitably behaved (ie strictly positive) function (Eg `Array T`, `List T`, `T × T`, ...).  -/
+  numNested : Nat
+  /-- `true` when recursive (that is, the inductive type appears as an argument in a constructor). -/
+  isRec : Bool
+  /-- Whether the definition is flagged as unsafe. -/
+  isUnsafe : Bool
+  /-- An inductive type is called reflexive if it has at least one constructor that takes as an argument a function returning the
+  same type we are defining.
+  Consider the type:
+  ```
+  inductive WideTree where
+  | branch: (Nat -> WideTree) -> WideTree
+  | leaf: WideTree
+  ```
+  this is reflexive due to the presence of the `branch : (Nat -> WideTree) -> WideTree` constructor.
+
+  See also: 'Inductive Definitions in the system Coq Rules and Properties' by Christine Paulin-Mohring
+  Section 2.2, Definition 3
+  -/
+  isReflexive : Bool
+
+  deriving Inhabited, BEq
+
+@[export lean_mk_inductive_val]
+def mkInductiveValEx (name : Name) (levelParams : List Name) (type : Expr) (numParams numIndices : Nat)
+    (all ctors : List Name) (numNested : Nat) (isRec isUnsafe isReflexive : Bool) : InductiveVal := {
+  name := name
+  levelParams := levelParams
+  type := type
+  numParams := numParams
+  numIndices := numIndices
+  all := all
+  ctors := ctors
+  numNested := numNested
+  isRec := isRec
+  isUnsafe := isUnsafe
+  isReflexive := isReflexive
+}
+
+@[export lean_inductive_val_is_rec] def InductiveVal.isRecEx (v : InductiveVal) : Bool := v.isRec
+@[export lean_inductive_val_is_unsafe] def InductiveVal.isUnsafeEx (v : InductiveVal) : Bool := v.isUnsafe
+@[export lean_inductive_val_is_reflexive] def InductiveVal.isReflexiveEx (v : InductiveVal) : Bool := v.isReflexive
+
+def InductiveVal.numCtors (v : InductiveVal) : Nat := v.ctors.length
+def InductiveVal.isNested (v : InductiveVal) : Bool := v.numNested > 0
+def InductiveVal.numTypeFormers (v : InductiveVal) : Nat := v.all.length + v.numNested
+
+structure ConstructorVal extends ConstantVal where
+  /-- Inductive type this constructor is a member of -/
+  induct  : Name
+  /-- Constructor index (i.e., Position in the inductive declaration) -/
+  cidx    : Nat
+  /-- Number of parameters in inductive datatype. -/
+  numParams : Nat
+  /-- Number of fields (i.e., arity - nparams) -/
+  numFields : Nat
+  isUnsafe : Bool
+  deriving Inhabited, BEq
+
+@[export lean_mk_constructor_val]
+def mkConstructorValEx (name : Name) (levelParams : List Name) (type : Expr) (induct : Name) (cidx numParams numFields : Nat) (isUnsafe : Bool) : ConstructorVal := {
+  name, levelParams, type, induct, cidx, numParams, numFields, isUnsafe
+}
+
+@[export lean_constructor_val_is_unsafe] def ConstructorVal.isUnsafeEx (v : ConstructorVal) : Bool := v.isUnsafe
+
+structure RecursorVal extends ConstantVal where
+  /-- List of all inductive datatypes in the mutual declaration that generated this recursor -/
+  all : List Name
+  /-- Number of parameters -/
+  numParams : Nat
+  /-- Number of indices -/
+  numIndices : Nat
+  /-- Number of motives -/
+  numMotives : Nat
+  /-- Number of minor premises -/
+  numMinors : Nat
+  /-- A reduction for each Constructor -/
+  rules : List RecursorRule
+  /-- It supports K-like reduction.
+  A recursor is said to support K-like reduction if one can assume it behaves
+  like `Eq` under axiom `K` --- that is, it is an inductive predicate (i.e., it lives in `Prop`),
+  it has exactly one constructor, and that constructor has 0 fields.
+
+  Examples of inductives with K-like reduction are `Eq`, `HEq`, and `True`.
+  Non-examples include those with multiple constructors (like `Or`)
+  and those whose constructor has one or more fields (like `And`, `Exists`,
+  and `Nonempty').
+  -/
+  k : Bool
+  isUnsafe : Bool
+  deriving Inhabited, BEq
+
+@[export lean_mk_recursor_val]
+def mkRecursorValEx (name : Name) (levelParams : List Name) (type : Expr) (all : List Name) (numParams numIndices numMotives numMinors : Nat)
+    (rules : List RecursorRule) (k isUnsafe : Bool) : RecursorVal := {
+  name, levelParams, type, all, numParams, numIndices,
+  numMotives, numMinors, rules, k, isUnsafe
+}
+
+@[export lean_recursor_k] def RecursorVal.kEx (v : RecursorVal) : Bool := v.k
+@[export lean_recursor_is_unsafe] def RecursorVal.isUnsafeEx (v : RecursorVal) : Bool := v.isUnsafe
+
+def RecursorVal.getMajorIdx (v : RecursorVal) : Nat :=
+  v.numParams + v.numMotives + v.numMinors + v.numIndices
+
+def RecursorVal.getFirstIndexIdx (v : RecursorVal) : Nat :=
+  v.numParams + v.numMotives + v.numMinors
+
+def RecursorVal.getFirstMinorIdx (v : RecursorVal) : Nat :=
+  v.numParams + v.numMotives
+
+/-- The inductive type of the major argument of the recursor. -/
+def RecursorVal.getMajorInduct (v : RecursorVal) : Name :=
+  go v.getMajorIdx v.type
+where
+  go
+  | 0, e => e.bindingDomain!.getAppFn.constName!
+  | n+1, e => go n e.bindingBody!
 
 inductive QuotKind where
   | type  -- `Quot`
@@ -625,6 +636,10 @@ end ConstantInfo
 def mkRecName (declName : Name) : Name :=
   Name.mkStr declName "rec"
 
+/-- `r` as the recursor of a modeled declaration. -/
+def ModeledRecursor.ofRecursorVal (r : RecursorVal) : ModeledRecursor :=
+  { r with }
+
 /-- The constant in which the kernel records the model of a modeled inductive declaration whose
 first type is `first`. -/
 def mkModeledInductiveModelName (first : Name) : Name :=
@@ -688,7 +703,7 @@ def ModeledInductiveDecl.ofConstants? (find? : Name → Option ConstantInfo) (in
     isReflexive := info.isReflexive }
 where
   recs (binds : Array (Name × Expr)) (i : Nat) :
-      Nat → Array RecursorVal → Array RecursorModel → Except String (Array RecursorVal × Array RecursorModel)
+      Nat → Array ModeledRecursor → Array RecursorModel → Except String (Array ModeledRecursor × Array RecursorModel)
     | 0, rs, ms => pure (rs, ms)
     | fuel + 1, rs, ms =>
       match binds[i]? with
@@ -696,6 +711,6 @@ where
       | some (r, value) => do
         let some (.recInfo rv) := find? r | throw s!"'{r}' is not a recursor"
         let (rules, i') := modelTagged binds `_rule (i + 1)
-        recs binds i' fuel (rs.push rv) (ms.push { value, rules := rules.toList })
+        recs binds i' fuel (rs.push (.ofRecursorVal rv)) (ms.push { value, rules := rules.toList })
 
 end Lean

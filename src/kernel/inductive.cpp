@@ -907,6 +907,17 @@ environment environment::add_inductive(declaration const & d) const {
         throw kernel_exception(*this, "a mutual inductive declaration must be added as a modeled declaration "
                                "(`Declaration.modeledInductDecl`)");
     check_uniform_ind_occs(*this, ind_d);
+    /* The type and each constructor take the parameters, syntactically. */
+    size_t nparams = ind_d.get_nparams().get_small_value();
+    auto check_params = [&](expr t) {
+        for (size_t i = 0; i < nparams; i++) {
+            if (!is_pi(t)) throw kernel_exception(*this, "invalid inductive datatype declaration, incorrect number of parameters");
+            t = binding_body(t);
+        }
+    };
+    inductive_type const & ind_type = head(ind_d.get_types());
+    check_params(ind_type.get_type());
+    for (constructor const & cnstr : ind_type.get_cnstrs()) check_params(constructor_type(cnstr));
     scoped_diagnostics diag(*this, true);
     environment new_env = add_inductive_fn(*this, diag.get(), ind_d, 0)();
     return diag.update(new_env);

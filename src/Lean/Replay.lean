@@ -142,7 +142,7 @@ partial def replayConstant (name : Name) : M Unit := do
             modify fun s => { s with remaining := s.remaining.erase modelName, pending := s.pending.erase modelName }
             let some model := (← read).newConstants[modelName]? | unreachable!
             for r in d.recursors do
-              replayConstants (ConstantInfo.recInfo r).getUsedConstantsAsSet
+              if let some ci := (← read).newConstants[r.name]? then replayConstants ci.getUsedConstantsAsSet
             replayConstants model.getUsedConstantsAsSet
             addDecl (Declaration.modeledInductDecl d)
             unless (← get).env.find? modelName == some model do

@@ -83,9 +83,9 @@ def addSpec (ns : Name) (numParams : Nat) (types : List (Name × List Name)) (re
       proofs := proofs.push (← elabAt ci.levelParams proof (applyModel stmt))
     let type := rename ns ci.type
     recVals := recVals.push {
-      name := r.name, levelParams := ci.levelParams, type, all := types.map (·.1), numParams
+      name := r.name, levelParams := ci.levelParams, type
       numIndices := type.getForallArity - nprefix - 1, numMotives := r.numMotives, numMinors := r.numMinors
-      rules := rules.toList, k := false, isUnsafe := false : RecursorVal }
+      rules := rules.toList : ModeledRecursor }
     recModels := recModels.push { value := σ[r.name]!.2, rules := proofs.toList : RecursorModel }
   addDecl <| .modeledInductDecl {
     levelParams, numParams, types := types', recursors := recVals.toList

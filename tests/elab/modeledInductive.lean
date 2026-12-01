@@ -188,7 +188,7 @@ run_elab do
   let projEq ← elabAt [] (← `(fun (f : Unit → Unit) => heq_of_eq (funext fun _ => rfl)))
     (← `(∀ (f : Unit → Unit), HEq ((fun (_ : Unit) (y : Unit) => y) ((fun _ => ()) f)) f) >>= (elabTerm · none))
   addDecl <| .modeledInductDecl {
-    levelParams := [], numParams := 0, types := tSig.types, recursors := recs
+    levelParams := [], numParams := 0, types := tSig.types, recursors := recs.map .ofRecursorVal
     typeModels := [{ type := tM, ctors := [cM], projs := [projM], projEqs := [projEq] }]
     recursorModels := [{ value := recM, rules := [rulePf] }] }
 
@@ -228,7 +228,7 @@ run_elab do
   let rulePf ← elabAt r.levelParams (← `(sorry)) (← ruleStatement uSig σ r r.rules[0]!)
   let eta ← elabAt [] (← `(fun (_ : Unit) => rfl)) (← elabTerm (← `(∀ x : Unit, () = x)) none)
   addDecl <| .modeledInductDecl {
-    levelParams := [], numParams := 0, types := uSig.types, recursors := recs
+    levelParams := [], numParams := 0, types := uSig.types, recursors := recs.map .ofRecursorVal
     typeModels := [{ type := tM, ctors := [cM], eta? := some eta }]
     recursorModels := [{ value := recM, rules := [rulePf] }] }
 
@@ -277,7 +277,7 @@ run_elab do
   let projEq ← elabAt [] (← `(fun _ => HEq.rfl))
     (← (`(∀ (a : Fam true), HEq ($(← Term.exprToSyntax proj) (Fam.b a)) a)) >>= (elabTerm · none))
   addDecl <| .modeledInductDecl {
-    levelParams := [], numParams := 0, types := abSig.types, recursors := recs
+    levelParams := [], numParams := 0, types := abSig.types, recursors := recs.map .ofRecursorVal
     typeModels := [{ type := σ[`A]!.2, ctors := [σ[`A.a0]!.2, σ[`A.a1]!.2] },
                    { type := σ[`B]!.2, ctors := [σ[`B.b]!.2], projs := [proj], projEqs := [projEq] }]
     recursorModels := (recs.zip rulePfs).map fun (r, pfs) => { value := σ[r.name]!.2, rules := pfs } }
@@ -295,6 +295,32 @@ noncomputable def depth : A → Nat := A.rec (motive_2 := fun _ => Nat) 0 (fun _
 
 example : depth (.a1 (.b (.a1 (.b .a0)))) = 4 := rfl
 example : depth (.a1 (.b (.a1 (.b .a0)))) = 4 := by decide
+
+/-! ## K-like reduction, decided by the kernel -/
+
+-- A proposition with one constructor and no fields: its recursor reduces on any proof.
+run_elab do
+  let sig : Sig := {
+    levelParams := [], numParams := 0
+    types := [{ name := `Pt, type := mkSort .zero, ctors := [{ name := `Pt.intro, type := Lean.mkConst `Pt }] }] }
+  let recs ← standardRecursors sig
+  let r := recs[0]!
+  let tM := Lean.mkConst ``True
+  let mut σ : Model := ({} : Model).insert `Pt ([], tM)
+  let cM := Lean.mkConst ``True.intro
+  σ := σ.insert `Pt.intro ([], cM)
+  let recM ← elabAt r.levelParams (← `(fun h _ => h)) (Model.apply σ r.type)
+  σ := σ.insert r.name (r.levelParams, recM)
+  let rulePf ← elabAt r.levelParams (← `(by intros; rfl)) (← ruleStatement sig σ r r.rules[0]!)
+  addDecl <| .modeledInductDecl {
+    levelParams := [], numParams := 0, types := sig.types, recursors := recs.map .ofRecursorVal
+    typeModels := [{ type := tM, ctors := [cM] }]
+    recursorModels := [{ value := recM, rules := [rulePf] }] }
+
+/-- info: true -/
+#guard_msgs in #eval return (← getConstInfoRec `Pt.rec).k
+
+example (h : Pt) : @Pt.rec (fun _ => Nat) 3 h = 3 := rfl
 
 /-! ## Refused -/
 
@@ -317,7 +343,7 @@ run_elab do
   let projEq ← elabAt [] (← `(fun (f : Unit → Unit) => heq_of_eq (funext fun _ => rfl)))
     (← `(∀ (f : Unit → Unit), HEq ((fun (_ : Unit) (y : Unit) => y) ((fun _ => ()) f)) f) >>= (elabTerm · none))
   addDecl <| .modeledInductDecl {
-    levelParams := [], numParams := 0, types := sig.types, recursors := recs
+    levelParams := [], numParams := 0, types := sig.types, recursors := recs.map .ofRecursorVal
     typeModels := [{ type := tM, ctors := [cM], projs := [projM], projEqs := [projEq] }]
     recursorModels := [{ value := recM, rules := [← mkConstWithFreshMVarLevels ``True.intro] }] }
 
@@ -342,7 +368,7 @@ run_elab do
   σ := σ.insert r.name (r.levelParams, recM)
   let rulePf ← elabAt r.levelParams (← `(by intros; rfl)) (← ruleStatement sig σ r r.rules[0]!)
   addDecl <| .modeledInductDecl {
-    levelParams := [], numParams := 0, types := sig.types, recursors := recs
+    levelParams := [], numParams := 0, types := sig.types, recursors := recs.map .ofRecursorVal
     typeModels := [{ type := tM, ctors := [cM] }]
     recursorModels := [{ value := recM, rules := [rulePf] }] }
 
@@ -356,9 +382,9 @@ run_elab do
   let J := Lean.mkConst `J
   let types : List InductiveType :=
     [{ name := `J, type := mkSort .zero, ctors := [{ name := `J.c, type := .forallE `h (Lean.mkConst ``False) J .default }] }]
-  let weird : RecursorVal := {
-    name := `J.weird, levelParams := [], type := .forallE `t (Lean.mkConst ``Bool) J .default, all := [`J]
-    numParams := 0, numIndices := 0, numMotives := 0, numMinors := 0, rules := [], k := false, isUnsafe := false }
+  let weird : ModeledRecursor := {
+    name := `J.weird, levelParams := [], type := .forallE `t (Lean.mkConst ``Bool) J .default
+    numIndices := 0, numMotives := 0, numMinors := 0, rules := [] }
   addDecl <| .modeledInductDecl {
     levelParams := [], numParams := 0, types, recursors := [weird]
     typeModels := [{ type := Lean.mkConst ``True, ctors := [← elabAt [] (← `(fun _ => trivial)) (← elabTerm (← `(False → True)) none)] }]

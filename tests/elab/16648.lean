@@ -51,35 +51,23 @@ def tryBlock (label : String) (ns c2 : Name) : MetaM Unit := do
   catch e => IO.println s!"{label}: {(← e.toMessageData.toString).splitOn "\n" |>.head!}"
 
 -- normal case: a fresh constructor name; `infer_proj` cannot find it
-/--
-info: c2 = I2.c              (fresh name)           : (kernel) a mutual inductive declaration must be added as a modeled declaration (`Declaration.modeledInductDecl`)
--/
+/-- info: c2 = I2.c              (fresh name)           : (kernel) invalid projection -/
 #guard_msgs in
 #eval tryBlock "c2 = I2.c              (fresh name)           " `case1 `case1.I2.c
 -- `Nat.zero : Nat` is not a Pi, so `infer_proj` fails with "invalid projection"
-/--
-info: c2 = Nat.zero          (ctor of Nat, not a Pi): (kernel) a mutual inductive declaration must be added as a modeled declaration (`Declaration.modeledInductDecl`)
--/
+/-- info: c2 = Nat.zero          (ctor of Nat, not a Pi): (kernel) invalid projection -/
 #guard_msgs in
 #eval tryBlock "c2 = Nat.zero          (ctor of Nat, not a Pi)" `case2 ``Nat.zero
 -- in each of these, `x.1 : Nat` is read off the type of an unrelated constant and I1.mk passes
-/--
-info: c2 = Nat.succ          (ctor of Nat)          : (kernel) a mutual inductive declaration must be added as a modeled declaration (`Declaration.modeledInductDecl`)
--/
+/-- info: c2 = Nat.succ          (ctor of Nat)          : (kernel) invalid projection -/
 #guard_msgs in
 #eval tryBlock "c2 = Nat.succ          (ctor of Nat)          " `case3 ``Nat.succ
-/--
-info: c2 = Nat.pred          (a definition)         : (kernel) a mutual inductive declaration must be added as a modeled declaration (`Declaration.modeledInductDecl`)
--/
+/-- info: c2 = Nat.pred          (a definition)         : (kernel) invalid projection -/
 #guard_msgs in
 #eval tryBlock "c2 = Nat.pred          (a definition)         " `case4 ``Nat.pred
-/--
-info: c2 = Fin               (an inductive type)    : (kernel) a mutual inductive declaration must be added as a modeled declaration (`Declaration.modeledInductDecl`)
--/
+/-- info: c2 = Fin               (an inductive type)    : (kernel) invalid projection -/
 #guard_msgs in
 #eval tryBlock "c2 = Fin               (an inductive type)    " `case5 ``Fin
-/--
-info: c2 = Nat.succ_le_succ  (a theorem)            : (kernel) a mutual inductive declaration must be added as a modeled declaration (`Declaration.modeledInductDecl`)
--/
+/-- info: c2 = Nat.succ_le_succ  (a theorem)            : (kernel) invalid projection -/
 #guard_msgs in
 #eval tryBlock "c2 = Nat.succ_le_succ  (a theorem)            " `case6 ``Nat.succ_le_succ

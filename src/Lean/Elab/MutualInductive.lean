@@ -16,7 +16,6 @@ import Lean.Meta.Constructions.CtorIdx
 import Lean.Meta.Constructions.CtorElim
 import Lean.Meta.IndPredBelow
 import Lean.Meta.Injective
-import Lean.Meta.ModeledInductive
 import Init.Data.List.MapIdx
 import Init.Omega
 
@@ -1413,7 +1412,7 @@ private def mkFlatInductive (views : Array InductiveView)
     let indTypes ← replaceIndFVarsWithConsts views newIndFVars levelParams numVars (numParams + views.size) indTypes (applyVariables := false)
     let decl := Declaration.inductDecl levelParams (numParams + views.size) indTypes false
     Term.ensureNoUnassignedMVars decl
-    Meta.ModeledInductive.addInductive decl
+    addDecl decl
 
 private structure AddAndFinalizeContext where
   views : Array InductiveView
@@ -1433,7 +1432,7 @@ private def addAndFinalizeInductiveDecl (context : AddAndFinalizeContext) : Term
     let indTypes ← replaceIndFVarsWithConsts context.views context.indFVars context.levelParams context.numVars context.numParams context.indTypes
     let decl := Declaration.inductDecl context.levelParams context.numParams indTypes context.isUnsafe
     Term.ensureNoUnassignedMVars decl
-    Meta.ModeledInductive.addInductive decl
+    addDecl decl
     addAuxRecs indTypes
     buildFinalizeContext context.elabs' context.levelParams context.vars context.params context.views context.indFVars context.rs
 

@@ -222,12 +222,12 @@ run_meta do
     types := [{ name := `U, type := ← type `U
                 ctors := [{ name := `U.nat, type := ← type `U.nat }, { name := `U.pi, type := ← type `U.pi }] }]
     recursors := [
-      { name := `El, levelParams := [], type := ← type `El, all := [`U]
-        numParams := 0, numIndices := 0, numMotives := 0, numMinors := 0, k := false, isUnsafe := false
+      { name := `El, levelParams := [], type := ← type `El
+        numIndices := 0, numMotives := 0, numMinors := 0
         rules := [{ ctor := `U.nat, nfields := 0, rhs := ← rhs `El.nat },
                   { ctor := `U.pi, nfields := 2, rhs := ← rhs `El.pi }] },
-      { name := `U.rec, levelParams := [`v], type := ← type `U.rec, all := [`U]
-        numParams := 0, numIndices := 0, numMotives := 1, numMinors := 2, k := false, isUnsafe := false
+      { name := `U.rec, levelParams := [`v], type := ← type `U.rec
+        numIndices := 0, numMotives := 1, numMinors := 2
         rules := [{ ctor := `U.nat, nfields := 0, rhs := ← rhs `U.rec.nat },
                   { ctor := `U.pi, nfields := 2, rhs := ← rhs `U.rec.pi }] }]
     typeModels := [{ type := mkConst ``Model.U, ctors := [mkConst ``Model.U.nat, mkConst ``Model.U.pi] }]
