@@ -75,11 +75,12 @@ The construct the `Declaration` from its stored `ConstantInfo`,
 and add it to the environment.
 -/
 partial def replayConstant (name : Name) : M Unit := do
-  -- a modeled inductive block's model is added with the block
+  -- a modeled inductive block's model is added with the block (and `replay` checks that it was)
   if let .str first "_model" := name then
-    if let some (.inductInfo info) := (← read).newConstants[first]? then
-      if info.all.head? == some first then
-        return ← replayConstant first
+    if let some (.defnInfo _) := (← read).newConstants[name]? then
+      if let some (.inductInfo info) := (← read).newConstants[first]? then
+        if info.all.head? == some first then
+          return ← replayConstant first
   if ← isTodo name then
     let some ci := (← read).newConstants[name]? | unreachable!
     replayConstants ci.getUsedConstantsAsSet
@@ -243,6 +244,10 @@ public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.E
         replayConstant n
       checkPostponedConstructors
       checkPostponedRecursors
+  -- none was skipped
+  for n in remaining do
+    unless (s.env.find? n).isSome do
+      throw <| IO.userError s!"'{n}' was not replayed"
   return s.env
 
 end Kernel.Environment
