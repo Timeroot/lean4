@@ -1,16 +1,22 @@
 import Lean
 /-!
-A lower inductive-recursive universe, from a Mahlo-style reflection axiom.
+Constructing an inductive-recursive type using a modeled inductive. While this can always be done
+"one universe up", putting it into its most natural universe requires an additional closure axiom,
+which we declare as `axiom mahlo` below, because of its relationship to Mahlo cardinals. The
+inductive-recursive type we construct is
 
-The universe of codes `U : Type` for `Nat` and dependent functions, with its decoder
-`El : U → Type`. It is *lower*: the codes live in the universe their decodings do, which ordinary
-inductive types cannot give (`U` would have to be in `Type 1`). The model is built by hand by
-well-founded recursion over the stages a reflection axiom provides. It satisfies the decoder's and
-the recursor's equations only propositionally. The kernel then declares `U`, `El` and `U.rec` with
-those equations definitional.
+```
+mutual
+  inductive U : Type where
+    | nat : U
+    | pi (a : U) (b : El a → U) : U
+  def El : U → Type
+    | .nat => Nat
+    | .pi a b => (x : El a) → El (b x)
+end
+```
 
-The axiom is `IR.mahlo` of Mumi, specialised to this one signature: a well-founded order of stages,
-closed under the signature's constructors.
+and then we validate that this reduces and computes.
 -/
 
 universe u
@@ -195,7 +201,7 @@ axiom U.rec.{v} {motive : U → Sort v} (nat : motive U.nat)
 noncomputable def El.nat : Type := Nat
 noncomputable def El.pi (a : U) (b : El a → U) : Type := (x : El a) → El (b x)
 noncomputable def U.rec.nat.{v} {motive : U → Sort v} (nat : motive U.nat)
-    (_ : (a : U) → (b : El a → U) → motive a → ((x : El a) → motive (b x)) → motive (U.pi a b)) :
+    (pi : (a : U) → (b : El a → U) → motive a → ((x : El a) → motive (b x)) → motive (U.pi a b)) :
     motive U.nat := nat
 noncomputable def U.rec.pi.{v} {motive : U → Sort v} (nat : motive U.nat)
     (pi : (a : U) → (b : El a → U) → motive a → ((x : El a) → motive (b x)) → motive (U.pi a b))
@@ -264,3 +270,43 @@ example : depth (U.pi (U.pi U.nat fun _ => U.nat) fun _ => U.nat) = 2 := by deci
 -- has no large elimination since lean4#13851) and `Quot.sound` (function extensionality)
 /-- info: 'depth_three' depends on axioms: [mahlo, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms depth_three
+
+/--
+info: inductive U : Type
+number of parameters: 0
+constructors:
+U.nat : U
+U.pi : (a : U) → (El a → U) → U
+-/
+#guard_msgs in #print U
+
+/--
+info: recursor El : U → Type
+number of parameters: 0
+number of motives: 0
+number of minor premises: 0
+number of indices: 0
+major premise position: 1
+rules:
+  El U.nat
+    ==> Nat
+  El (a.pi b)
+    ==> (x : El a) → El (b x)
+-/
+#guard_msgs in #print El
+
+/--
+info: recursor U.rec.{v} {motive : U → Sort v} (nat : motive U.nat)
+  (pi : (a : U) → (b : El a → U) → motive a → ((x : El a) → motive (b x)) → motive (a.pi b)) (t : U) : motive t
+number of parameters: 0
+number of motives: 1 (position 1)
+number of minor premises: 2 (positions 2–3)
+number of indices: 0
+major premise position: 4
+rules:
+  U.rec nat pi U.nat
+    ==> nat
+  U.rec nat pi (a.pi b)
+    ==> pi a b (U.rec nat pi a) fun x => U.rec nat pi (b x)
+-/
+#guard_msgs in #print U.rec
