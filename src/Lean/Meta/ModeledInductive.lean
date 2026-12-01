@@ -429,7 +429,8 @@ end KRec
 -- from the development module `MutualModel`
 /-!
 A model for a mutual block without nested occurrences: one inductive family `Enc`, indexed by a
-`PSum` of each member's indices (packed with `PSigma`), declared with `inductDecl`. It models the
+type with a constructor for each member, whose fields are its indices; both declared with
+`inductDecl`. It models the
 block's types, constructors and recursors definitionally, so every rule holds by `rfl`.
 -/
 
@@ -450,91 +451,64 @@ def normTele (type : Expr) (params : Array Expr) : MetaM Expr := do
   let t ← instantiateForall (← kwhnf type) params
   telescope t true fun xs body => do kPi xs (← kwhnf body)
 
-/-! ## Packing a telescope of indices -/
+/-! ## The index: one constructor for each member, with its indices as fields -/
 
-/-- The type of a pack of the first `k` binders of the pi-type `tele`. -/
-partial def packType (tele : Expr) (k : Nat) : MetaM Expr := do
-  match k with
-  | 0 => return mkConst ``PUnit [Level.one]
-  | 1 => return tele.bindingDomain!
-  | k + 1 =>
-    let α := tele.bindingDomain!
-    withLocalDecl tele.bindingName! .default α fun x => do
-      let rest ← packType (tele.bindingBody!.instantiate1 x) k
-      return mkApp2 (mkConst ``PSigma [← getLevel α, ← getLevel rest]) α (← kLam #[x] rest)
-
-/-- The pack of the values `vs` of the first `k` binders of `tele`. -/
-partial def packValue (tele : Expr) (k : Nat) (vs : Array Expr) : MetaM Expr := do
-  match k with
-  | 0 => return mkConst ``PUnit.unit [Level.one]
-  | 1 => return vs[0]!
-  | k + 1 =>
-    let α := tele.bindingDomain!
-    let (β, lvls) ← withLocalDecl tele.bindingName! .default α fun x => do
-      let rest ← packType (tele.bindingBody!.instantiate1 x) k
-      return (← kLam #[x] rest, [← getLevel α, ← getLevel rest])
-    let restV ← packValue (tele.bindingBody!.instantiate1 vs[0]!) k (vs.extract 1 vs.size)
-    return mkApp4 (mkConst ``PSigma.mk lvls) α β vs[0]! restV
-
-/-- The components of a pack `p` of the first `k` binders of `tele`. -/
-partial def unpack (tele : Expr) (k : Nat) (p : Expr) : MetaM (Array Expr) := do
-  match k with
-  | 0 => return #[]
-  | 1 => return #[p]
-  | k + 1 =>
-    let α := tele.bindingDomain!
-    let (β, lvls) ← withLocalDecl tele.bindingName! .default α fun x => do
-      let rest ← packType (tele.bindingBody!.instantiate1 x) k
-      return (← kLam #[x] rest, [← getLevel α, ← getLevel rest])
-    let fst := mkApp3 (mkConst ``PSigma.fst lvls) α β p
-    let snd := mkApp3 (mkConst ``PSigma.snd lvls) α β p
-    return #[fst] ++ (← unpack (tele.bindingBody!.instantiate1 fst) k snd)
-
-/-! ## The index: a sum of packs -/
-
-structure Sum where
-  /-- The packs' types, one for each member. -/
-  packs : Array Expr
+/-- The type `Enc` is indexed by: declared with it, with a constructor for each member of the block
+whose fields are that member's indices. It needs nothing declared beyond the block's own types. -/
+structure Index where
+  name : Name
+  lvls : List Level
+  /-- the parameters it is used at -/
+  params : Array Expr
+  size : Nat
   deriving Inhabited
 
-/-- `PSum p₀ (PSum p₁ …)`, from member `j` on. -/
-partial def Sum.typeFrom (s : Sum) (j : Nat) : MetaM Expr := do
-  if j + 1 == s.packs.size then return s.packs[j]!
-  let rest ← s.typeFrom (j + 1)
-  return mkApp2 (mkConst ``PSum [← getLevel s.packs[j]!, ← getLevel rest]) s.packs[j]! rest
+def Index.ctorName (s : Index) (j : Nat) : Name := Name.str s.name s!"mk{j}"
 
-def Sum.type (s : Sum) : MetaM Expr := s.typeFrom 0
+/-- The index type, at the parameters. -/
+def Index.type (s : Index) : Expr := mkAppN (.const s.name s.lvls) s.params
 
-/-- The injection of member `j`'s pack `v`, into the sum from member `from` on. -/
-partial def Sum.injFrom (s : Sum) (from_ j : Nat) (v : Expr) : MetaM Expr := do
-  if from_ + 1 == s.packs.size then return v
-  let α := s.packs[from_]!
-  let β ← s.typeFrom (from_ + 1)
-  let lvls := [← getLevel α, ← getLevel β]
-  if j == from_ then return mkApp3 (mkConst ``PSum.inl lvls) α β v
-  return mkApp3 (mkConst ``PSum.inr lvls) α β (← s.injFrom (from_ + 1) j v)
+/-- Member `j` at the indices `idx`, at the parameters `ps`. -/
+def Index.mkAt (s : Index) (ps : Array Expr) (j : Nat) (idx : Array Expr) : Expr :=
+  mkAppN (.const (s.ctorName j) s.lvls) (ps ++ idx)
 
-def Sum.inj (s : Sum) (j : Nat) (v : Expr) : MetaM Expr := s.injFrom 0 j v
+/-- Member `j` at the indices `idx`. -/
+def Index.at (s : Index) (j : Nat) (idx : Array Expr) : Expr := s.mkAt s.params j idx
 
-/-- A function on the sum by cases: `branch j a` for the pack `a` of member `j`. `motive` is the
-type family over the whole sum; `wrap` injects the part of the sum from `from` on into the whole. -/
-partial def Sum.casesFrom (s : Sum) (from_ : Nat) (motive : Expr) (wrap : Expr → MetaM Expr)
-    (branch : Nat → Expr → MetaM Expr) : MetaM Expr := do
-  let part ← s.typeFrom from_
-  if from_ + 1 == s.packs.size then
-    return ← withLocalDeclD `a part fun a => do kLam #[a] (← branch from_ a)
-  let α := s.packs[from_]!
-  let β ← s.typeFrom (from_ + 1)
-  let lvls := [← getLevel α, ← getLevel β]
-  let m ← withLocalDeclD `x part fun x => do kLam #[x] (mkApp motive (← wrap x))
-  let mLvl ← withLocalDeclD `x part fun x => do getLevel (mkApp motive (← wrap x))
-  let inl ← withLocalDeclD `a α fun a => do kLam #[a] (← branch from_ a)
-  let inr ← s.casesFrom (from_ + 1) motive (fun y => do wrap (mkApp3 (mkConst ``PSum.inr lvls) α β y)) branch
-  withLocalDeclD `x part fun x => do
-    kLam #[x] (mkApp6 (mkConst ``PSum.rec (mLvl :: lvls)) α β m inl inr x)
+/-- Declare the index type `name` of the members whose index telescopes, after the parameters
+`params`, are `teles` (the first `numIndices[j]` binders of each). -/
+def Index.declare (name : Name) (levelParams : List Name) (params : Array Expr) (teles : Array Expr)
+    (numIndices : Array Nat) : MetaM (Declaration × Index) := do
+  let lvls := levelParams.map Level.param
+  let mut lvl : Level := .one
+  let mut ctors := #[]
+  let s : Index := { name, lvls, params, size := teles.size }
+  for j in [:teles.size] do
+    let (ty, l) ← telescope teles[j]! false fun xs _ => do
+      let idx := xs.extract 0 numIndices[j]!
+      let mut l : Level := .zero
+      for x in idx do l := mkLevelMax' l (← getLevel (← inferType x))
+      return (← kPi (params ++ idx) (mkAppN (.const name lvls) params), l)
+    lvl := mkLevelMax' lvl l
+    ctors := ctors.push { name := s.ctorName j, type := ty : Constructor }
+  let decl := Declaration.inductDecl levelParams params.size
+    [{ name, type := ← kPi params (.sort lvl.normalize), ctors := ctors.toList }] false
+  return (decl, s)
 
-def Sum.cases (s : Sum) (motive : Expr) (branch : Nat → Expr → MetaM Expr) : MetaM Expr :=
-  s.casesFrom 0 motive pure branch
+/-- A function on the index by cases, `branch j idx` for member `j` at the indices `idx`; `motive`
+is the type family over the index. -/
+def Index.cases (s : Index) (motive : Expr) (branch : Nat → Array Expr → MetaM Expr) : MetaM Expr := do
+  let recInfo ← getConstInfoRec (Name.str s.name "rec")
+  withLocalDeclD `x s.type fun x => do
+    let mLvl ← getLevel (mkApp motive x)
+    let rlvls := mLvl :: s.lvls
+    let mut ty ← instantiateForall (recInfo.type.instantiateLevelParams recInfo.levelParams rlvls) (s.params.push motive)
+    let mut minors := #[]
+    for j in [:s.size] do
+      let mn ← telescope ty.bindingDomain! false fun args _ => do kLam args (← branch j args)
+      minors := minors.push mn
+      ty := ty.bindingBody!.instantiate1 mn
+    kLam #[x] (mkApp (mkAppN (mkApp (mkAppN (.const recInfo.name rlvls) s.params) motive) minors) x)
 
 /-! ## The encoding -/
 
@@ -543,14 +517,13 @@ structure Enc where
   /-- For each member, its index telescope: its type after the parameters. -/
   teles : Array Expr
   numIndices : Array Nat
-  sum : Sum
+  index : Index
   resultLevel : Level
   deriving Inhabited
 
-/-- The family `Enc params (inj j (pack idx))` standing for member `j` at `idx`. -/
+/-- The family `Enc params (Idx.mk_j params idx)` standing for member `j` at `idx`. -/
 def Enc.at (e : Enc) (lvls : List Level) (params : Array Expr) (j : Nat) (idx : Array Expr) : MetaM Expr := do
-  let tele := e.teles[j]!.instantiateRevRange 0 0 #[]
-  return mkApp (mkAppN (.const e.name lvls) params) (← e.sum.inj j (← packValue tele e.numIndices[j]! idx))
+  return mkApp (mkAppN (.const e.name lvls) params) (e.index.mkAt params j idx)
 
 /-- Replace the block's types applied at the parameters, `I_j params idx`, by `Enc`. -/
 partial def Enc.replace (e : Enc) (names : Array Name) (lvls : List Level) (_params : Array Expr) (np : Nat)
@@ -560,10 +533,9 @@ partial def Enc.replace (e : Enc) (names : Array Name) (lvls : List Level) (_par
       if let some j := names.idxOf? n then
         let args := t.getAppArgs
         if args.size == np + e.numIndices[j]! then
-          let tele := e.teles[j]!
           -- the indices may themselves not mention the block
-          return mkApp (mkAppN (.const e.name lvls) (args.extract 0 np))
-            (← e.sum.inj j (← packValue (← instantiateForall tele #[]) e.numIndices[j]! (args.extract np args.size)))
+          let ps := args.extract 0 np
+          return mkApp (mkAppN (.const e.name lvls) ps) (e.index.mkAt ps j (args.extract np args.size))
     -- under binders at locals: the indices are packed by their types
     match t with
     | .app f a => return t.updateApp! (← go f) (← go a)
@@ -624,7 +596,7 @@ def ruleProof (blockNp : Name → Option Nat) (σ : Model) (r : RecursorVal) (ru
     kLam bs (← mkEqRefl lhs)
 
 /-- Build `Enc`, declare it, and return the modeled declaration of the block. -/
-def build (sig : Sig) (recs : Array RecursorVal) : MetaM (Declaration × ModeledInductiveDecl) := withAxioms sig do
+def build (sig : Sig) (recs : Array RecursorVal) : MetaM (Array Declaration × ModeledInductiveDecl) := withAxioms sig do
   let np := sig.numParams
   let lvls := sig.levelParams.map Level.param
   let names := sig.types.map (·.name)
@@ -633,12 +605,12 @@ def build (sig : Sig) (recs : Array RecursorVal) : MetaM (Declaration × Modeled
   forallBoundedTelescope sig.types[0]!.type np fun params _ => do
   let teles ← sig.types.mapM fun t => normTele t.type params
   let numIndices := recs.extract 0 sig.types.size |>.map (·.numIndices)
-  let packs ← (teles.zip numIndices).mapM fun (tele, k) => packType tele k
-  let sum : Sum := { packs }
+  let (idxDecl, index) ← Index.declare (Name.str main "_idx") sig.levelParams params teles numIndices
+  addDecl idxDecl
   let .sort resultLevel ← telescope teles[0]! true fun _ s => kwhnf s | throwError "not a sort"
-  let enc : Enc := { name := encName, teles, numIndices, sum, resultLevel }
+  let enc : Enc := { name := encName, teles, numIndices, index, resultLevel }
   -- `Enc : params → Idx → Sort result`, and its constructors, one for each of the block's
-  let idxTy ← sum.type
+  let idxTy := index.type
   let encType ← kPi params (← mkArrow idxTy (.sort resultLevel))
   let encCtors ← sig.types.flatMapM fun (t : InductiveType) => t.ctors.toArray.mapM fun c => do
     let ty ← enc.replace names lvls params np (← instantiateForall c.type params)
@@ -675,11 +647,10 @@ def build (sig : Sig) (recs : Array RecursorVal) : MetaM (Declaration × Modeled
       let encApp := mkAppN (.const encName lvls) ps
       let motiveFam ← withLocalDeclD `x idxTy fun x => do
         kLam #[x] (← mkArrow (mkApp encApp x) (.sort elim))
-      let motive' ← sum.cases motiveFam fun i a => do
-        let comps ← unpack (teles[i]!.replaceFVars params ps) numIndices[i]! a
-        withLocalDeclD `t (mkApp encApp (← sum.inj i a)) fun t => do
+      let motive' ← index.cases motiveFam fun i comps => do
+        withLocalDeclD `t (mkApp encApp (index.at i comps)) fun t => do
           kLam #[t] (mkApp (mkAppN motives[i]! comps) t)
-      let target ← sum.inj j (← packValue (teles[j]!.replaceFVars params ps) numIndices[j]! idx)
+      let target := index.at j idx
       let recLvls := if encLarge then elim :: lvls else lvls
       kLam (params ++ xs) (mkApp2 (mkAppN (mkApp (mkAppN (.const encRec.name recLvls) ps) motive') minors) target major)
     σ := σ.insert r.name (r.levelParams, m)
@@ -733,13 +704,12 @@ def build (sig : Sig) (recs : Array RecursorVal) : MetaM (Declaration × Modeled
               continue
             let v ← getLevel D
             let Dlam ← kLam pix D
-            let motive ← sum.cases (← motiveFam v) fun m a => do
-              withLocalDeclD `t (mkApp encApp (← sum.inj m a)) fun tt => do
+            let motive ← index.cases (← motiveFam v) fun m comps => do
+              withLocalDeclD `t (mkApp encApp (index.at m comps)) fun tt => do
                 if m == j then
-                  let comps ← unpack teleJ numIndices[j]! a
-                  kLam #[tt] (Dlam.beta (params ++ comps |>.push tt))
+                                    kLam #[tt] (Dlam.beta (params ++ comps |>.push tt))
                 else kLam #[tt] (mkConst ``PUnit [v])
-            let body ← encRecApp v motive (← sum.inj j (← packValue teleJ numIndices[j]! idx)) x fun m args =>
+            let body ← encRecApp v motive (index.at j idx) x fun m args =>
               pure (if m == cIdx then args[i]! else mkConst ``PUnit.unit [v])
             let p ← kLam pix body
             projs := projs.push p
@@ -752,14 +722,14 @@ def build (sig : Sig) (recs : Array RecursorVal) : MetaM (Declaration × Modeled
         tm := { tm with projEqs := projEqs.toList }
         if numIndices[j]! == 0 && !isRec then
           let eta ← withLocalDeclD `x (← enc.at lvls params j #[]) fun x => do
-            let motive ← sum.cases (← motiveFam .zero) fun m a => do
-              let ty := mkApp encApp (← sum.inj m a)
+            let motive ← index.cases (← motiveFam .zero) fun m comps => do
+              let ty := mkApp encApp (index.at m comps)
               withLocalDeclD `t ty fun tt => do
                 if m == j then
                   let lhs := mkAppN (.const encCtors[cIdx]!.name lvls) (params ++ projs.map fun p => mkAppN p (params.push tt))
                   kLam #[tt] (mkApp3 (mkConst ``Eq [resultLevel]) ty lhs tt)
                 else kLam #[tt] (mkConst ``True)
-            let body ← encRecApp .zero motive (← sum.inj j (← packValue teleJ 0 #[])) x fun m args => do
+            let body ← encRecApp .zero motive (index.at j #[]) x fun m args => do
               if m == cIdx then
                 let c := mkAppN (.const encCtors[cIdx]!.name lvls) (params ++ args.extract 0 nfields)
                 return mkApp2 (mkConst ``Eq.refl [resultLevel]) (← inferType c) c
@@ -775,7 +745,7 @@ def build (sig : Sig) (recs : Array RecursorVal) : MetaM (Declaration × Modeled
     recursors := recs.toList
     typeModels := typeModels.toList
     recursorModels := recModels.toList }
-  return (encDecl, decl)
+  return (#[idxDecl, encDecl], decl)
 
 end MModel
 
@@ -812,7 +782,7 @@ structure Ctx where
   m : Nat
   teles : Array Expr
   numIndices : Array Nat
-  sum : Sum
+  index : Index
   resultLevel : Level
   encName : Name
   encLarge : Bool
@@ -823,9 +793,9 @@ structure Ctx where
 
 def Ctx.encApp (c : Ctx) : Expr := mkAppN (.const c.encName c.lvls) c.params
 
-/-- `Enc params (inj i (pack idx))`. -/
+/-- `Enc params (Idx.mk_i params idx)`. -/
 def Ctx.at (c : Ctx) (i : Nat) (idx : Array Expr) : MetaM Expr := do
-  return mkApp c.encApp (← c.sum.inj i (← packValue c.teles[i]! c.numIndices[i]! idx))
+  return mkApp c.encApp (c.index.at i idx)
 
 def Ctx.encCtor (c : Ctx) (e : Nat) : Expr := .const (c.encName ++ c.auxCtors[e]!.2.name) c.lvls
 
@@ -864,24 +834,14 @@ def heqOfPointwise (xs : Array Expr) (p : Expr) : MetaM Expr := do
     p ← mkFunExt (← kLam #[x] p)
   mkHEqOfEq p
 
-/-- Decode `Enc params (inj i (pack idx))`, as `Ctx.at` builds it: the member and its indices. -/
+/-- Decode `Enc params (Idx.mk_i params idx)`, as `Ctx.at` builds it: the member and its indices. -/
 partial def Ctx.decode (c : Ctx) (e : Expr) : Option (Nat × Array Expr) := do
   guard (e.getAppFn.constName? == some c.encName && e.getAppNumArgs == c.np + 1)
-  let mut x := e.appArg!
-  let mut i := 0
-  while i + 1 < c.sum.packs.size do
-    if x.isAppOfArity ``PSum.inl 3 then break
-    guard (x.isAppOfArity ``PSum.inr 3)
-    x := x.appArg!
-    i := i + 1
-  let pack := if i + 1 < c.sum.packs.size then x.appArg! else x
-  let rec unpackSyn (p : Expr) (k : Nat) : Option (Array Expr) :=
-    match k with
-    | 0 => some #[]
-    | 1 => some #[p]
-    | k + 1 => if p.isAppOfArity ``PSigma.mk 4 then
-        (unpackSyn p.appArg! k).map (#[p.appFn!.appArg!] ++ ·) else none
-  return (i, ← unpackSyn pack c.numIndices[i]!)
+  let x := e.appArg!
+  let .const h _ := x.getAppFn | none
+  let i ← (List.range c.index.size).find? (c.index.ctorName · == h)
+  guard (x.getAppNumArgs == c.np + c.numIndices[i]!)
+  return (i, x.getAppArgs.extract c.np x.getAppNumArgs)
 
 /-- The kind of a field from its type in `Enc` form (under binders `xs`, given to `k` with the indices). -/
 def Ctx.encKind (c : Ctx) (ty : Expr) (k : Kind → Array Expr → Array Expr → MetaM α) : MetaM α :=
@@ -910,20 +870,91 @@ end NModel
 
 namespace NModel
 
+/-! Heterogeneous equality from `HEq.rec` and `Eq.rec` alone, so that a model needs nothing
+declared after `funext` in `Prelude`. -/
+
+/-- The sides of a proof of `HEq a b`: `(α, a, β, b)`. -/
+def heqSides (h : Expr) : MetaM (Expr × Expr × Expr × Expr) := do
+  let ty ← whnf (← inferType h)
+  let some sides := ty.heq? | throwError "not a proof of `HEq`{indentExpr ty}"
+  return sides
+
+/-- `HEq.rec` at a motive into `Prop` built by `motive γ c` (over `c : γ` and `HEq a c`). -/
+def heqRec (h : Expr) (refl : Expr) (motive : Expr → Expr → MetaM Expr) : MetaM Expr := do
+  let (α, a, β, b) ← heqSides h
+  let u ← getLevel α
+  let m ← withLocalDeclD `γ (.sort u) fun γ => withLocalDeclD `c γ fun c =>
+    withLocalDeclD `h (mkApp4 (mkConst ``HEq [u]) α a γ c) fun e => do kLam #[γ, c, e] (← motive γ c)
+  return mkAppN (mkConst ``HEq.rec [.zero, u]) #[α, a, m, refl, β, b, h]
+
+/-- `HEq b a`, from `h : HEq a b`. -/
+def heqSymm (h : Expr) : MetaM Expr := do
+  let (α, a, _, _) ← heqSides h
+  let u ← getLevel α
+  heqRec h (mkApp2 (mkConst ``HEq.refl [u]) α a) fun γ c => pure (mkApp4 (mkConst ``HEq [u]) γ c α a)
+
+/-- `HEq a c`, from `h₁ : HEq a b` and `h₂ : HEq b c`. -/
+def heqTrans (h₁ h₂ : Expr) : MetaM Expr := do
+  let (α, a, _, _) ← heqSides h₁
+  let u ← getLevel α
+  heqRec h₂ h₁ fun γ c => pure (mkApp4 (mkConst ``HEq [u]) α a γ c)
+
+/-- `HEq (cast h x) x`. -/
+def castHEq (h x : Expr) : MetaM Expr := do
+  let α ← inferType x
+  let u ← getLevel α
+  let some (_, _, β) := (← whnf (← inferType h)).eq? | throwError "not a proof of `Eq`"
+  let m ← withLocalDeclD `γ (.sort u) fun γ =>
+    withLocalDeclD `e (mkApp3 (mkConst ``Eq [u.succ]) (.sort u) α γ) fun e => do
+      kLam #[γ, e] (mkApp4 (mkConst ``HEq [u]) γ (mkApp4 (mkConst ``cast [u]) α γ e x) α x)
+  return mkAppN (mkConst ``Eq.rec [.zero, u.succ]) #[.sort u, α, m, mkApp2 (mkConst ``HEq.refl [u]) α x, β, h]
+
+/-- `HEq f f'`, from `p : ∀ x, HEq (f x) (f' x)`: the codomains are equal by `funext`, and then so
+are the functions. -/
+def heqFunext (f f' p : Expr) : MetaM Expr := do
+  let .forallE nm A _ bi ← whnf (← inferType f) | throwError "not a function"
+  let u ← getLevel A
+  let (β, β', v, tyEq) ← withLocalDecl nm bi A fun x => do
+    let px := mkApp p x
+    let (bx, _, bx', _) ← heqSides px
+    let v ← getLevel bx
+    -- `β x = β' x`
+    let e ← heqRec px (mkApp2 (mkConst ``Eq.refl [v.succ]) (.sort v) bx) fun γ _ =>
+      pure (mkApp3 (mkConst ``Eq [v.succ]) (.sort v) bx γ)
+    return (← kLam #[x] bx, ← kLam #[x] bx', v, ← kLam #[x] e)
+  let codTy := Expr.forallE nm A (.sort v) bi
+  let eβ := mkAppN (mkConst ``funext [u, v.succ]) #[A, .lam nm A (.sort v) bi, β, β', tyEq]
+  let w ← getLevel codTy
+  let fTy ← inferType f
+  let m ← withLocalDeclD `B codTy fun B =>
+    withLocalDeclD `e (mkApp3 (mkConst ``Eq [w]) codTy β B) fun e => do
+      let gTy := Expr.forallE nm A (mkApp B (.bvar 0)) bi
+      let body ← withLocalDeclD `g gTy fun g => do
+        let hTy ← withLocalDecl nm bi A fun x => do
+          kPi #[x] (← mkHEq (mkApp f x) (mkApp g x))
+        withLocalDeclD `hg hTy fun hg => do kPi #[g, hg] (← mkHEq f g)
+      kLam #[B, e] body
+  let refl ← withLocalDeclD `g fTy fun g => do
+    let hTy ← withLocalDecl nm bi A fun x => do kPi #[x] (← mkHEq (mkApp f x) (mkApp g x))
+    withLocalDeclD `hg hTy fun hg => do
+      let pw ← withLocalDecl nm bi A fun x => do kLam #[x] (← mkEqOfHEq (mkApp hg x))
+      kLam #[g, hg] (← mkHEqOfEq (← mkFunExt pw))
+  return mkAppN (mkConst ``Eq.rec [.zero, w]) #[codTy, β, m, refl, β', eβ, f', p]
+
 /-- `HEq a b`, by peeling casts, the round-trip lemmas, congruence and unfolding. -/
 partial def heqProve (c : Ctx) (a b : Expr) (fuel : Nat := 200) : MetaM Expr := do
   if fuel == 0 then throwError "heqProve: out of fuel at{indentExpr a}\nand{indentExpr b}"
   if ← isDefEq a b then return ← mkHEqRefl a
   let isConstApp (e : Expr) (n : Name) (arity : Nat) := e.isAppOfArity n arity
-  -- casts: `cast_heq h x : HEq (cast h x) x`
+  -- casts: `HEq (cast h x) x`
   if isConstApp a ``cast 4 then
     let h := a.appFn!.appArg!
     let x := a.appArg!
-    return ← mkHEqTrans (← mkAppM ``cast_heq #[h, x]) (← heqProve c x b (fuel - 1))
+    return ← heqTrans (← castHEq h x) (← heqProve c x b (fuel - 1))
   if isConstApp b ``cast 4 then
     let h := b.appFn!.appArg!
     let x := b.appArg!
-    return ← mkHEqTrans (← heqProve c a x (fuel - 1)) (← mkHEqSymm (← mkAppM ``cast_heq #[h, x]))
+    return ← heqTrans (← heqProve c a x (fuel - 1)) (← heqSymm (← castHEq h x))
   -- round trips: `fromAux_k (toAux_k t)` and `toAux_k (fromAux_k t)`, the inner one possibly unfolded
   -- (as iota leaves it): recognized by its major premise `t`
   for k in [:c.m] do
@@ -940,7 +971,7 @@ partial def heqProve (c : Ctx) (a b : Expr) (fuel : Nat := 200) : MetaM Expr := 
         let eq := mkApp (mkAppN (.const lemma c.lvls) (outerArgs.extract 0 (ar - 1))) t
         let eqH ← mkHEqOfEq eq
         let rest ← if swap then heqProve c other t (fuel - 1) else heqProve c t other (fuel - 1)
-        return ← if swap then mkHEqTrans rest (← mkHEqSymm eqH) else mkHEqTrans eqH rest
+        return ← if swap then heqTrans rest (← heqSymm eqH) else heqTrans eqH rest
   -- functions, pointwise
   if a.isLambda || b.isLambda then
     let r? ← try
@@ -949,7 +980,7 @@ partial def heqProve (c : Ctx) (a b : Expr) (fuel : Nat := 200) : MetaM Expr := 
         let p ← withLocalDecl nm bi d fun x => do
           let hx ← heqProve c (a.beta #[x]) (b.beta #[x]) (fuel - 1)
           kLam #[x] hx
-        pure (some (← mkAppM ``HEq.funext #[p]))
+        pure (some (← heqFunext a b p))
       catch _ => pure none
     if let some r := r? then return r
   -- congruence
@@ -1004,11 +1035,11 @@ def build (sig : Sig) (res : Result) : MetaM (Array Declaration × ModeledInduct
   forallBoundedTelescope sig.types[0]!.type np fun params _ => do
   let teles ← el.types.mapM fun t => normTele t.type params
   let numIndices := res.recs.map (·.numIndices)
-  let packs ← (teles.zip numIndices).mapM fun (tele, k) => packType tele k
-  let sum : Sum := { packs }
+  let (idxDecl, index) ← Index.declare (Name.str names[0]! "_idx") sig.levelParams params teles numIndices
+  addAux decls idxDecl
   let .sort resultLevel ← telescope teles[0]! true fun _ s => kwhnf s | throwError "not a sort"
-  let enc : Enc := { name := encName, teles, numIndices, sum, resultLevel }
-  let idxTy ← sum.type
+  let enc : Enc := { name := encName, teles, numIndices, index, resultLevel }
+  let idxTy := index.type
   let encType ← kPi params (← mkArrow idxTy (.sort resultLevel))
   let auxCtors : Array (Nat × Constructor) := (List.range el.types.size).toArray.flatMap fun i =>
     el.types[i]!.ctors.toArray.map (i, ·)
@@ -1027,7 +1058,7 @@ def build (sig : Sig) (res : Result) : MetaM (Array Declaration × ModeledInduct
       kLam (params ++ idx) (← enc.at lvls params j idx)
     σ := σ.insert names[j]! (sig.levelParams, mdl)
   let keys := el.aux.map fun (_, key) => applyModel σ (key.instantiateRev params)
-  let c : Ctx := { np, lvls, levelParams := sig.levelParams, params, names, n, m, teles, numIndices, sum,
+  let c : Ctx := { np, lvls, levelParams := sig.levelParams, params, names, n, m, teles, numIndices, index,
                    resultLevel, encName, encLarge, auxCtors, keys }
   let ctorIndex (member r : Nat) : Nat := Id.run do
     let mut e := 0
@@ -1055,10 +1086,10 @@ def build (sig : Sig) (res : Result) : MetaM (Array Declaration × ModeledInduct
      `fromAux_k`'s inverse round trip `fromAux_toAux_k`, by the same. Defined last to first: a
      nested type's fields are at the occurrences created after it. -/
   -- `fromAux_k`, all by one `Enc.rec`
-  let motiveF ← sum.cases (← motiveFam resultLevel) fun i a => do
-    withLocalDeclD `t (mkApp c.encApp (← sum.inj i a)) fun tt => do
+  let motiveF ← index.cases (← motiveFam resultLevel) fun i comps => do
+    withLocalDeclD `t (mkApp c.encApp (index.at i comps)) fun tt => do
       if i < n then kLam #[tt] (mkConst ``PUnit [resultLevel])
-      else kLam #[tt] (mkAppN keys[i - n]! (← unpack teles[i]! numIndices[i]! a))
+      else kLam #[tt] (mkAppN keys[i - n]! comps)
   let minorF (e : Nat) (args : Array Expr) : MetaM Expr := do
     let (i, _) := auxCtors[e]!
     if i < n then return mkConst ``PUnit.unit [resultLevel]
@@ -1085,7 +1116,7 @@ def build (sig : Sig) (res : Result) : MetaM (Array Declaration × ModeledInduct
     let value ← telescope teles[n + k]! false fun idx _ => do
       let idx := idx.extract 0 numIndices[n + k]!
       withLocalDeclD `a (← enc.at lvls params (n + k) idx) fun a => do
-        let target ← sum.inj (n + k) (← packValue teles[n + k]! numIndices[n + k]! idx)
+        let target := index.at (n + k) idx
         kLam (params ++ idx |>.push a) (← encRecApp resultLevel motiveF target a minorF)
     addAux decls (.defnDecl { name := c.fromAuxName k, levelParams := sig.levelParams, type := ty, value
                               hints := .abbrev, safety := .safe })
@@ -1260,12 +1291,12 @@ def build (sig : Sig) (res : Result) : MetaM (Array Declaration × ModeledInduct
           kLam (params ++ idx |>.push t) (← frecApp .zero r2Motives f idx t r2Minor)
       addAux decls (.thmDecl { name := c.r2Name k, levelParams := sig.levelParams, type := ty, value })
   -- toAux_fromAux_k : toAux_k (fromAux_k a) = a, all by one `Enc.rec` into `Prop`
-  let motiveR1 ← sum.cases (← motiveFam .zero) fun i a => do
-    let ty := mkApp c.encApp (← sum.inj i a)
+  let motiveR1 ← index.cases (← motiveFam .zero) fun i comps => do
+    let ty := mkApp c.encApp (index.at i comps)
     withLocalDeclD `t ty fun tt => do
       if i < n then kLam #[tt] (mkConst ``True)
       else
-        let idx ← unpack teles[i]! numIndices[i]! a
+        let idx := comps
         kLam #[tt] (← mkEq (c.toAux (i - n) idx (c.fromAux (i - n) idx tt)) tt)
   let minorR1 (e : Nat) (args : Array Expr) : MetaM Expr := do
     let (i, _) := auxCtors[e]!
@@ -1300,7 +1331,7 @@ def build (sig : Sig) (res : Result) : MetaM (Array Declaration × ModeledInduct
     let value ← telescope teles[n + k]! false fun idx _ => do
       let idx := idx.extract 0 nidx
       withLocalDeclD `a (← enc.at lvls params (n + k) idx) fun a => do
-        let target ← sum.inj (n + k) (← packValue teles[n + k]! nidx idx)
+        let target := index.at (n + k) idx
         kLam (params ++ idx |>.push a) (← encRecApp .zero motiveR1 target a minorR1)
     addAux decls (.thmDecl { name := c.r1Name k, levelParams := sig.levelParams, type := ty, value })
   -- the originals' constructors: their nested fields translated by `toAux`
@@ -1332,9 +1363,8 @@ def build (sig : Sig) (res : Result) : MetaM (Array Declaration × ModeledInduct
       let minors := xs.extract r.numMotives (r.numMotives + r.numMinors)
       let idx := xs.extract (r.numMotives + r.numMinors) (xs.size - 1)
       let major := xs.back!
-      let motive' ← sum.cases (← motiveFam elim) fun i a => do
-        withLocalDeclD `t (mkApp c.encApp (← sum.inj i a)) fun tt => do
-          let comps ← unpack teles[i]! numIndices[i]! a
+      let motive' ← index.cases (← motiveFam elim) fun i comps => do
+        withLocalDeclD `t (mkApp c.encApp (index.at i comps)) fun tt => do
           if i < n then kLam #[tt] (mkApp (mkAppN motives[i]! comps) tt)
           else kLam #[tt] (mkApp (mkAppN motives[i]! comps) (c.fromAux (i - n) comps tt))
       let minor' (e : Nat) (args : Array Expr) : MetaM Expr := do
@@ -1366,7 +1396,7 @@ def build (sig : Sig) (res : Result) : MetaM (Array Declaration × ModeledInduct
           let fn ← withLocalDeclD `z (← inferType ctorApp) fun z => do kLam #[z] (mkApp (mkAppN motives[i]! idxC) z)
           mkAppM ``cast #[← mkCongrArg fn E, body0]
         else return body0
-      let target ← sum.inj ri (← packValue teles[ri]! numIndices[ri]! idx)
+      let target := index.at ri idx
       if ri < n then
         kLam (params ++ xs) (← encRecApp elim motive' target major minor')
       else
@@ -1412,11 +1442,11 @@ def build (sig : Sig) (res : Result) : MetaM (Array Declaration × ModeledInduct
             let D := fs.bindingDomain!
             let v ← getLevel D
             let Dlam ← kLam pix D
-            let motive ← sum.cases (← motiveFam v) fun i' a => do
-              withLocalDeclD `t (mkApp c.encApp (← sum.inj i' a)) fun tt => do
-                if i' == j then kLam #[tt] (Dlam.beta (params ++ (← unpack teles[j]! numIndices[j]! a) |>.push tt))
+            let motive ← index.cases (← motiveFam v) fun i' comps => do
+              withLocalDeclD `t (mkApp c.encApp (index.at i' comps)) fun tt => do
+                if i' == j then kLam #[tt] (Dlam.beta (params ++ comps |>.push tt))
                 else kLam #[tt] (mkConst ``PUnit [v])
-            let body ← encRecApp v motive (← sum.inj j (← packValue teles[j]! numIndices[j]! idx)) x fun e args => do
+            let body ← encRecApp v motive (index.at j idx) x fun e args => do
               if e == cIdx then
                 c.encKind (← inferType args[i]!) fun kind ys idx'' => do
                   match kind with
@@ -1452,8 +1482,8 @@ end NModel
 of a mutual or nested block can use: what an export of a block added without a model (to be checked
 again with a model built then) must carry. -/
 def supportConstants : List Name :=
-  [``Eq, ``Eq.refl, ``Eq.ndrec, ``HEq, ``HEq.refl, ``HEq.symm, ``HEq.trans, ``HEq.funext, ``cast, ``cast_heq,
-   ``congrArg, ``funext, ``eq_of_heq, ``heq_of_eq, ``PSum, ``PSigma, ``PSigma.fst, ``PSigma.snd, ``PUnit, ``True]
+  [``Eq, ``Eq.refl, ``Eq.ndrec, ``HEq, ``HEq.refl, ``cast, ``congrArg, ``funext, ``eq_of_heq, ``heq_of_eq,
+   ``PUnit, ``True]
 
 open KRec in
 /--
@@ -1475,8 +1505,8 @@ def addInductive (decl : Declaration) : MetaM Unit := withOptions (Elab.async.se
     for x in decls do addDecl x
     addDecl (.modeledInductDecl { d with isReflexive := res.isReflexive })
   else
-    let (encDecl, d) ← MModel.build sig res.recs
-    addDecl encDecl
+    let (decls, d) ← MModel.build sig res.recs
+    for x in decls do addDecl x
     addDecl (.modeledInductDecl { d with isReflexive := res.isReflexive })
 
 /-- `addInductive`, on a kernel environment: for checking a mutual or nested inductive declaration

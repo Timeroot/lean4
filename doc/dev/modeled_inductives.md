@@ -37,11 +37,17 @@ Normalization is **not** preserved. A non-positive type such as `T` with `c : (T
 The kernel adds only single inductive types without nested occurrences (`add_inductive`). A mutual or nested declaration is added by `Lean.Meta.ModeledInductive.addInductive`:
 
 * its recursors are computed in Lean, by a port of the kernel's construction (they agree exactly with what the kernel computed for every inductive block of `import Lean`);
-* a mutual block is modeled by one inductive family indexed by a `PSum` of its members' indices (packed with `PSigma`), and its rules hold by `rfl`;
+* a mutual block is modeled by one inductive family `_enc`, indexed by a type `_idx` declared with it that has a constructor for each member whose fields are that member's indices, and its rules hold by `rfl`;
 * a nested block is modeled the same way through the kernel's auxiliary mutual block, with translations `toAux`/`fromAux` between each nested occurrence and its auxiliary copy, their round trips, and the rules proved up to them;
 * an unsafe one is added as an unsafe modeled declaration, which has no model.
 
+A model uses only constants of `Prelude` declared before its first nested type (`Syntax`): `Eq`, `HEq`, `cast`, `congrArg`, `funext`, `eq_of_heq`, `heq_of_eq`, `PUnit` and `True`. The symmetry, transitivity and extensionality of `HEq`, and `HEq (cast h x) x`, are built from `HEq.rec` and `Eq.rec` where they are used.
+
 The constants are those the kernel's own support produced, so everything built on them is unchanged.
+
+## Induction-induction and induction-recursion
+
+Nothing more is needed of the kernel. The signature is checked with all of the declared constants in scope, so a member's arity may mention another member (induction-induction) and a constructor's type may mention a recursor. A decoder (`El` of a universe `U` of codes) is a recursor with no motives and no minor premises, whose rules are its defining equations: `El (U.pi a b) ≡ (x : El a) → El (b x)` is then iota. The elaborator treats such a recursor as an ordinary function, not as an eliminator. See `tests/elab/modeledIndIndRec.lean` (`U`/`El` one universe up, and `Ctx`/`Ty : Ctx → Type`, modeled by ordinary inductive types), and Mumi's `exhibited-inductives` branch, where Mumi's lower-mode block on `IR.mahlo` is the model of `U A : Type u`: what holds there only as equations (the stages are built by `Acc.rec'`) holds by `rfl` in the declared type.
 
 ## Checking again
 
@@ -49,8 +55,8 @@ The kernel names the `let`s of `<first type>._model` for their roles, and `Model
 
 ## Plan
 
-1. Mutual and nested inductive types outside the kernel: done for stage1. A stage2 build needs `PSum`, `PSigma` and `cast_heq` ahead of `Prelude`'s nested types (`Syntax`).
-2. Induction-induction and induction-recursion in user space, with Mumi's encodings as the model, in both upper mode and lower mode (with `IR.mahlo`).
+1. Mutual and nested inductive types outside the kernel: done for stage1; the models use nothing declared after `Syntax`, which a stage2 build needs. Stage2 itself is not yet built.
+2. Induction-induction and induction-recursion in user space, with Mumi's encodings as the model, in both upper mode and lower mode (with `IR.mahlo`): the kernel admits them, with hand-assembled declarations; Mumi does not yet emit them itself.
 3. Non-positive types such as `T` with `c : (T → T) → T`, modeled by `Unit`, without `unsafe`.
 
 ### Open questions

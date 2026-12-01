@@ -1320,8 +1320,9 @@ end ElabElim
 
 /-- Return `true` if `declName` is a candidate for `ElabElim.main` elaboration. -/
 private def shouldElabAsElim (declName : Name) : CoreM Bool := do
-  if (← isRec declName) then return true
   let env ← getEnv
+  -- a recursor without motives (the decoder of an inductive-recursive type) is an ordinary function
+  if let some (.recInfo r) := env.find? declName then return r.numMotives > 0
   if isCasesOnRecursor env declName then return true
   if isBRecOnRecursor env declName then return true
   if isRecOnRecursor env declName then return true
