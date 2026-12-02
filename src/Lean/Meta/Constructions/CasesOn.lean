@@ -28,7 +28,7 @@ proposition is what `Exists` may not do.
 def isCasesOnViaProjs (declName : Name) : MetaM Bool := do
   let .inductInfo indVal ← getConstInfo declName | return false
   -- For a recursive inductive the minor premise of `I.rec` also takes induction hypotheses
-  unless indVal.numCtors == 1 && indVal.numIndices == 0 && !indVal.isRec do return false
+  unless indVal.numCtors == 1 && indVal.numIndices == 0 && !indVal.isRec && !indVal.notStructure do return false
   unless (← isPropFormerType indVal.type) do return false
   isLargeEliminating declName
 
