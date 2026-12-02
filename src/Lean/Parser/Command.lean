@@ -723,6 +723,9 @@ alternatives.
     optional Term.matchAlts
 @[builtin_command_parser] def «init_quot»    := leading_parser
   "init_quot"
+/-- An internal bootstrapping command that declares the interval `Lean.Interval` (see `init_quot`). -/
+@[builtin_command_parser] def «init_interval» := leading_parser
+  "init_interval"
 /--
 An internal bootstrapping command that reinterprets a Markdown docstring as Verso.
 -/
