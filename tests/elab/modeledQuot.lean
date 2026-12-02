@@ -8,8 +8,9 @@ import Lean
   modeled by `PUnit` (`I.lift a b h _ := a`, the second rule by `h`). Its rules are definitional in
   the declared type, so `fun i x => I.lift (f x) (g x) (h x) i` is `f` at `i0` and `g` at `i1`, and
   `seg` connects them.
-* A quotient is modeled by the type of equivalence classes, with `propext`, the function
-  extensionality above, and `Classical.choice` for the lift. Its lift computes definitionally.
+* A quotient `MQuot r : Sort u` is modeled by the canonical representatives of the classes: a
+  representative chosen from each class by `Classical.choice`, the same for every member by
+  `propext` and the function extensionality above. Its lift computes definitionally.
 
 The quotient has two copies of its constructor: a type that is not a proposition and has one
 constructor is a structure to the kernel, which projects out of it, so its model would have to make
@@ -78,7 +79,7 @@ theorem funext' {α : Sort u} {β : α → Sort v} {f g : (x : α) → β x} (h 
 /-! ## The quotient -/
 
 namespace SigQ
-axiom MQuot.{u} {α : Sort u} (r : α → α → Prop) : Sort (max 1 u)
+axiom MQuot.{u} {α : Sort u} (r : α → α → Prop) : Sort u
 axiom MQuot.mk.{u} {α : Sort u} (r : α → α → Prop) (a : α) : MQuot r
 axiom MQuot.mk₂.{u} {α : Sort u} (r : α → α → Prop) (a : α) : MQuot r
 axiom MQuot.lift.{u, v} {α : Sort u} {r : α → α → Prop} {β : Sort v} (f : α → β)
@@ -101,13 +102,6 @@ inductive EqvClosure.{u} {α : Sort u} (r : α → α → Prop) : α → α → 
   | symm {a b} : EqvClosure r a b → EqvClosure r b a
   | trans {a b c} : EqvClosure r a b → EqvClosure r b c → EqvClosure r a c
 
-/-- The equivalence classes. -/
-def Q.{u} {α : Sort u} (r : α → α → Prop) : Sort (max 1 u) := { p : α → Prop // ∃ a, p = EqvClosure r a }
-def mk.{u} {α : Sort u} (r : α → α → Prop) (a : α) : Q r := ⟨EqvClosure r a, a, rfl⟩
-noncomputable def lift.{u, v} {α : Sort u} {r : α → α → Prop} {β : Sort v} (f : α → β)
-    (_ : ∀ a b, r a b → f a = f b) (q : Q r) : β :=
-  f (Classical.choose q.2)
-
 theorem resp.{u, v} {α : Sort u} {r : α → α → Prop} {β : Sort v} (f : α → β) (h : ∀ a b, r a b → f a = f b)
     {a b : α} (e : EqvClosure r a b) : f a = f b := by
   induction e with
@@ -116,22 +110,62 @@ theorem resp.{u, v} {α : Sort u} {r : α → α → Prop} {β : Sort v} (f : α
   | symm _ ih => exact ih.symm
   | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
 
+/-- A point of `P`, which depends on `P` only. -/
+noncomputable def pick.{u} {α : Sort u} (P : α → Prop) (h : ∃ x, P x) : α := Classical.choose h
+
+theorem pick_congr.{u} {α : Sort u} {P Q : α → Prop} (h : ∃ x, P x) (h' : ∃ x, Q x) (e : P = Q) :
+    pick P h = pick Q h' := by
+  subst e; rfl
+
+/-- The representative of `a`'s class: the same for every member, by `propext` and `funext'`. -/
+noncomputable def canon.{u} {α : Sort u} (r : α → α → Prop) (a : α) : α := pick (EqvClosure r a) ⟨a, .refl a⟩
+
+theorem canon_rel.{u} {α : Sort u} (r : α → α → Prop) (a : α) : EqvClosure r a (canon r a) :=
+  Classical.choose_spec _
+
+theorem canon_eq.{u} {α : Sort u} {r : α → α → Prop} {a b : α} (hab : EqvClosure r a b) : canon r a = canon r b :=
+  pick_congr _ _ <| funext' fun _ => propext ⟨fun hac => .trans (.symm hab) hac, fun hbc => .trans hab hbc⟩
+end ModelQ
+
+-- a subtype in `Sort u`, so a proposition when `α` is one (it eliminates only into `Prop`)
+run_meta do
+  let u := Level.param `u
+  let pred := Expr.forallE `x (.bvar 0) (mkSort 0) .default
+  addDecl <| .inductDecl [`u] 2 [{
+    name := `ModelQ.PSub, type := .forallE `α (mkSort u) (.forallE `p pred (mkSort u) .default) .implicit
+    ctors := [{ name := `ModelQ.PSub.mk
+                type := .forallE `α (mkSort u) (.forallE `p pred (.forallE `val (.bvar 1)
+                  (.forallE `property (mkApp (.bvar 1) (.bvar 0))
+                    (mkApp2 (mkConst `ModelQ.PSub [u]) (.bvar 3) (.bvar 2)) .default) .default) .implicit) .implicit }] }] false
+
+namespace ModelQ
+theorem psub_ext.{u} {α : Sort u} {p : α → Prop} {x y : α} (hx : p x) (hy : p y) (e : x = y) :
+    PSub.mk x hx = PSub.mk y hy := by
+  subst e; rfl
+
+/-- The canonical representatives: in `Sort u`. -/
+abbrev Q.{u} {α : Sort u} (r : α → α → Prop) : Sort u := PSub fun x => canon r x = x
+
+noncomputable def mk.{u} {α : Sort u} (r : α → α → Prop) (a : α) : Q r :=
+  PSub.mk (canon r a) (canon_eq (.symm (canon_rel r a)))
+
+noncomputable def lift.{u, v} {α : Sort u} {r : α → α → Prop} {β : Sort v} (f : α → β)
+    (_ : ∀ a b, r a b → f a = f b) (q : Q r) : β :=
+  f q.1
+
 theorem lift_mk.{u, v} {α : Sort u} {r : α → α → Prop} {β : Sort v} (f : α → β)
     (h : ∀ a b, r a b → f a = f b) (a : α) : lift f h (mk r a) = f a :=
-  resp f h ((congrFun (Classical.choose_spec (mk r a).2) a) ▸ EqvClosure.refl a)
+  (resp f h (canon_rel r a)).symm
 
 theorem ind.{u} {α : Sort u} {r : α → α → Prop} {motive : Q r → Prop} (h : ∀ a, motive (mk r a)) (q : Q r) :
-    motive q := by
-  obtain ⟨p, a, hp⟩ := q
-  subst hp
-  exact h a
+    motive q :=
+  PSub.rec (motive := motive) (fun x hx => (psub_ext (p := fun x => canon r x = x) (canon_eq (.symm (canon_rel r x))) hx hx : mk r x = (PSub.mk x hx : Q r)) ▸ h x) q
 
 theorem ind_mk.{u} {α : Sort u} {r : α → α → Prop} {motive : Q r → Prop} (h : ∀ a, motive (mk r a)) (a : α) :
     ind h (mk r a) = h a := rfl
 
 theorem sound.{u} {α : Sort u} {r : α → α → Prop} (_ : PUnit.{1}) {a b : α} (hab : r a b) : mk r a = mk r b :=
-  Subtype.ext <| funext' fun _ =>
-    propext ⟨fun hac => .trans (.symm (.rel hab)) hac, fun hbc => .trans (.rel hab) hbc⟩
+  psub_ext (p := fun x => canon r x = x) _ _ (canon_eq (.rel hab))
 end ModelQ
 
 run_meta do
@@ -176,6 +210,9 @@ end
 
 /-- info: 'MQuot.sound'' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in #print axioms MQuot.sound'
+
+-- a quotient of a proposition is a proposition
+example (p : Prop) (r : p → p → Prop) : Prop := MQuot r
 
 -- a closed computation through the lift
 example : MQuot.lift (r := fun a b : Nat => a % 2 = b % 2) (· % 2) (fun _ _ h => h) (MQuot.mk _ 7) = 1 := rfl
