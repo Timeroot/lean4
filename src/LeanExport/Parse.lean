@@ -365,6 +365,7 @@ def parseInductInfo (json : Json) : M Unit := do
   let some (.bool isRec) := data["isRec"]? | fail s!"inductInfo invalid"
   let some (.bool isUnsafe) := data["isUnsafe"]? | fail s!"inductInfo invalid"
   let some (.bool isReflexive) := data["isReflexive"]? | fail s!"inductInfo invalid"
+  let notStructure := data["notStructure"]? == some (.bool true)
 
   let name ← getName nameIdx
   let levelParams ← getNameList levelParamsIdxs
@@ -384,6 +385,7 @@ def parseInductInfo (json : Json) : M Unit := do
     isRec,
     isUnsafe,
     isReflexive,
+    notStructure,
   }
 
 def parseCtorInfo (json : Json) : M Unit := do

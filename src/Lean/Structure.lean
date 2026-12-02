@@ -368,7 +368,7 @@ Such types have special kernel support (e.g. the eta rule). This must be in sync
 -/
 def isNonRecStructure (env : Environment) (constName : Name) : Bool :=
   match env.find? constName with
-  | some (.inductInfo { isRec := false, ctors := [_], numIndices := 0, .. }) => true
+  | some (.inductInfo { isRec := false, ctors := [_], numIndices := 0, notStructure := false, .. }) => true
   | _ => false
 
 /--
@@ -376,7 +376,7 @@ Returns the constructor of the structure named `constName` if it is a non-recurs
 -/
 def getNonRecStructureCtor? (env : Environment) (constName : Name) : Option ConstructorVal :=
   match env.find? constName with
-  | some (.inductInfo { isRec := false, ctors := [ctorName], numIndices := 0, .. }) =>
+  | some (.inductInfo { isRec := false, ctors := [ctorName], numIndices := 0, notStructure := false, .. }) =>
     match env.find? ctorName with
     | some (ConstantInfo.ctorInfo val) => val
     | _ => panic! "ill-formed environment"
@@ -385,7 +385,7 @@ def getNonRecStructureCtor? (env : Environment) (constName : Name) : Option Cons
 /-- Returns the number of fields for a non-recursive structure type. -/
 def getNonRecStructureNumFields (env : Environment) (constName : Name) : Nat :=
   match env.find? constName with
-  | some (.inductInfo { isRec := false, ctors := [ctor], numIndices := 0, .. }) =>
+  | some (.inductInfo { isRec := false, ctors := [ctor], numIndices := 0, notStructure := false, .. }) =>
     match env.find? ctor with
     | some (.ctorInfo { numFields := n, .. }) => n
     | _ => 0

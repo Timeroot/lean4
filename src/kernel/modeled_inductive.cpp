@@ -203,7 +203,8 @@ class add_modeled_inductive_fn {
             buffer<name> cnstr_names;
             for (constructor const & c : t.get_cnstrs()) cnstr_names.push_back(constructor_name(c));
             env.add_core(constant_info(inductive_val(t.get_name(), m_lparams, t.get_type(), m_nparams, m_nindices[j],
-                                                     m_all, names(cnstr_names), m_nnested, m_rec, m_unsafe, reflexive)));
+                                                     m_all, names(cnstr_names), m_nnested, m_rec, m_unsafe, reflexive,
+                                                     !m_unsafe && m_type_models[j].not_structure())));
         }
         for (inductive_type const & t : m_types) {
             size_t cidx = 0;
@@ -301,10 +302,10 @@ class add_modeled_inductive_fn {
         buffer<expr> projs, proj_eqs;
         to_buffer(m.get_projs(), projs);
         to_buffer(m.get_proj_eqs(), proj_eqs);
-        if (length(t.get_cnstrs()) != 1) {
+        if (length(t.get_cnstrs()) != 1 || m.not_structure()) {
             if (!projs.empty() || !proj_eqs.empty() || m.get_eta())
                 fail(sstream() << "the model of '" << t.get_name() << "' has projections, but '" << t.get_name()
-                     << "' does not have exactly one constructor");
+                     << "' is not a structure");
             return;
         }
         bool prop = normalizes_to_zero(m_result_levels[j]);

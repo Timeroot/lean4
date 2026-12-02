@@ -12,9 +12,9 @@ import Lean
   representative chosen from each class by `Classical.choice`, the same for every member by
   `propext` and the function extensionality above. Its lift computes definitionally.
 
-The quotient has two copies of its constructor: a type that is not a proposition and has one
-constructor is a structure to the kernel, which projects out of it, so its model would have to make
-the constructor injective.
+The quotient has one constructor but is declared not to be a structure (`notStructure`), so the
+kernel neither projects out of it nor applies structure eta, which would make its constructor
+injective.
 -/
 open Lean
 
@@ -81,7 +81,6 @@ theorem funext' {α : Sort u} {β : α → Sort v} {f g : (x : α) → β x} (h 
 namespace SigQ
 axiom MQuot.{u} {α : Sort u} (r : α → α → Prop) : Sort u
 axiom MQuot.mk.{u} {α : Sort u} (r : α → α → Prop) (a : α) : MQuot r
-axiom MQuot.mk₂.{u} {α : Sort u} (r : α → α → Prop) (a : α) : MQuot r
 axiom MQuot.lift.{u, v} {α : Sort u} {r : α → α → Prop} {β : Sort v} (f : α → β)
   (h : ∀ a b, r a b → f a = f b) : MQuot r → β
 axiom MQuot.ind.{u} {α : Sort u} {r : α → α → Prop} {motive : MQuot r → Prop}
@@ -176,20 +175,19 @@ run_meta do
   addDecl <| .modeledInductDecl {
     levelParams := [`u], numParams := 2
     types := [{ name := `MQuot, type := ← t `MQuot
-                ctors := [{ name := `MQuot.mk, type := ← t `MQuot.mk }, { name := `MQuot.mk₂, type := ← t `MQuot.mk₂ }] }]
+                ctors := [{ name := `MQuot.mk, type := ← t `MQuot.mk }] }]
     recursors := [
       { name := `MQuot.lift, levelParams := [`u, `v], type := ← t `MQuot.lift
         numIndices := 0, numMotives := 0, numMinors := 3
-        rules := [{ ctor := `MQuot.mk, nfields := 1, rhs := ← rhs `MQuot.lift.mk },
-                  { ctor := `MQuot.mk₂, nfields := 1, rhs := ← rhs `MQuot.lift.mk }] },
+        rules := [{ ctor := `MQuot.mk, nfields := 1, rhs := ← rhs `MQuot.lift.mk }] },
       { name := `MQuot.ind, levelParams := [`u], type := ← t `MQuot.ind
         numIndices := 0, numMotives := 1, numMinors := 1
         rules := [{ ctor := `MQuot.mk, nfields := 1, rhs := ← rhs `MQuot.ind.mk }] },
       { name := `MQuot.sound, levelParams := [`u], type := ← t `MQuot.sound
         numIndices := 0, numMotives := 0, numMinors := 0, rules := [] }]
-    typeModels := [{ type := mkConst ``ModelQ.Q u, ctors := [mkConst ``ModelQ.mk u, mkConst ``ModelQ.mk u] }]
+    typeModels := [{ type := mkConst ``ModelQ.Q u, ctors := [mkConst ``ModelQ.mk u], notStructure := true }]
     recursorModels := [
-      { value := mkConst ``ModelQ.lift uv, rules := [mkConst ``ModelQ.lift_mk uv, mkConst ``ModelQ.lift_mk uv] },
+      { value := mkConst ``ModelQ.lift uv, rules := [mkConst ``ModelQ.lift_mk uv] },
       { value := mkConst ``ModelQ.ind u, rules := [mkConst ``ModelQ.ind_mk u] },
       { value := mkConst ``ModelQ.sound u, rules := [] }] }
 
@@ -210,6 +208,23 @@ end
 
 /-- info: 'MQuot.sound'' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in #print axioms MQuot.sound'
+
+-- not a structure: nothing projects out of it
+/--
+error: Invalid projection: Projections extract constructor fields for one-constructor inductive types. The expression
+  q
+has type `MQuot r` which is not a one-constructor inductive type.
+-/
+#guard_msgs in
+noncomputable example {α : Type} (r : α → α → Prop) (q : MQuot r) : α := q.1
+
+/-- error: (kernel) invalid projection
+  q.1 -/
+#guard_msgs in
+run_meta addDecl <| .defnDecl {
+  name := `badProj, levelParams := [], hints := .opaque, safety := .safe, all := [`badProj]
+  type := .forallE `q (mkApp2 (mkConst `MQuot [1]) (mkConst ``Nat) (mkConst ``Nat.le)) (mkConst ``Nat) .default
+  value := .lam `q (mkApp2 (mkConst `MQuot [1]) (mkConst ``Nat) (mkConst ``Nat.le)) (.proj `MQuot 0 (.bvar 0)) .default }
 
 -- a quotient of a proposition is a proposition
 example (p : Prop) (r : p → p → Prop) : Prop := MQuot r

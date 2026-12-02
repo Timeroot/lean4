@@ -152,6 +152,7 @@ See also `Lean.matchConstNonRecStructure` for a more restrictive version.
 -/
 @[inline] def matchConstStructure [Monad m] [MonadEnv m] [MonadError m] (e : Expr) (failK : Unit → m α) (k : InductiveVal → List Level → ConstructorVal → m α) : m α :=
   matchConstInduct e failK fun ival us => do
+    if ival.notStructure then failK () else
     match ival.ctors with
       | [ctor] =>
         match (← getConstInfo ctor) with
@@ -166,7 +167,7 @@ See also `Lean.matchConstStructure` for a less restrictive version.
 -/
 @[inline] def matchConstNonRecStructure [Monad m] [MonadEnv m] [MonadError m] (e : Expr) (failK : Unit → m α) (k : InductiveVal → List Level → ConstructorVal → m α) : m α :=
   matchConstInduct e failK fun ival us => do
-    if ival.isRec || ival.numIndices != 0 then failK ()
+    if ival.isRec || ival.numIndices != 0 || ival.notStructure then failK ()
     else match ival.ctors with
       | [ctor] =>
         match (← getConstInfo ctor) with
