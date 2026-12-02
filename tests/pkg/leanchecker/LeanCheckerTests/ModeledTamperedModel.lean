@@ -12,7 +12,7 @@ open private Lean.Environment.setCheckedSync from Lean.Environment
 open Lean in
 run_elab
   let env ← getEnv
-  let some (.defnInfo m) := env.find? `Rose._model | throwError "no model"
+  let some (.defnInfo m) := env.find? `_model.Rose | throwError "no model"
   let rec tamper : Expr → Expr
     | .letE n t v b nd => if n == `_rule then .letE n t (.const ``True.intro []) b nd else .letE n t v (tamper b) nd
     | e => e

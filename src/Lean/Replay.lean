@@ -76,11 +76,11 @@ and add it to the environment.
 -/
 partial def replayConstant (name : Name) : M Unit := do
   -- a modeled inductive block's model is added with the block (and `replay` checks that it was)
-  if let .str first "_model" := name then
-    if let some (.defnInfo _) := (← read).newConstants[name]? then
-      if let some (.inductInfo info) := (← read).newConstants[first]? then
-        if info.all.head? == some first then
-          return ← replayConstant first
+  if (`_model).isPrefixOf name then
+    let first := name.replacePrefix `_model .anonymous
+    if let some (.inductInfo info) := (← read).newConstants[first]? then
+      if info.all.head? == some first then
+        return ← replayConstant first
   if ← isTodo name then
     let some ci := (← read).newConstants[name]? | unreachable!
     replayConstants ci.getUsedConstantsAsSet

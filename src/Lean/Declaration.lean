@@ -195,7 +195,8 @@ structure InductiveTypeModel where
   projEqs : List Expr := []
   /--
   For a structure-like type that is not a proposition and not recursive: a proof of
-  `∀ params x, ctor params (proj₀ params x) … = x`.
+  `∀ params x, ctor params (proj₀ params x) … = x`. For a proposition with one constructor: a proof
+  that its proofs are built by the constructor, `∀ params idx x (motive : Prop), (∀ fields, motive) → motive`.
   -/
   eta? : Option Expr := none
   deriving Inhabited, BEq
@@ -256,6 +257,13 @@ def ModeledInductiveDecl.isReflexiveEx (d : ModeledInductiveDecl) : Bool := d.is
 @[export lean_modeled_inductive_decl_is_unsafe]
 def ModeledInductiveDecl.isUnsafeEx (d : ModeledInductiveDecl) : Bool := d.isUnsafe
 
+/--
+The constant in which the kernel records the model of a modeled inductive declaration whose first
+type is `first`. Only the kernel declares names under the prefix `_model`.
+-/
+def mkModeledInductiveModelName (first : Name) : Name :=
+  (`_model).appendCore first
+
 /-- Declaration object that can be sent to the kernel. -/
 inductive Declaration where
   | axiomDecl       (val : AxiomVal)
@@ -310,7 +318,7 @@ def Declaration.getNames : Declaration → List Name
   | .inductDecl _ _ types _ => types.flatMap fun t => t.name :: (t.name.appendCore `rec) :: t.ctors.map (·.name)
   | .modeledInductDecl d    =>
     d.types.flatMap (fun t => t.name :: t.ctors.map (·.name)) ++ d.recursors.map (·.name) ++
-      (if d.isUnsafe then [] else (d.types.head?.map (·.name.str "_model")).toList)
+      (if d.isUnsafe then [] else (d.types.head?.map (mkModeledInductiveModelName ·.name)).toList)
 
 @[specialize] def Declaration.foldExprM {α} {m : Type → Type} [Monad m] (d : Declaration) (f : α → Expr → m α) (a : α) : m α :=
   match d with
@@ -640,10 +648,6 @@ def mkRecName (declName : Name) : Name :=
 def ModeledRecursor.ofRecursorVal (r : RecursorVal) : ModeledRecursor :=
   { r with }
 
-/-- The constant in which the kernel records the model of a modeled inductive declaration whose
-first type is `first`. -/
-def mkModeledInductiveModelName (first : Name) : Name :=
-  Name.mkStr first "_model"
 
 /-- The `let`s of `e`, named, in order. -/
 private def modelLets : Expr → Array (Name × Expr) → Array (Name × Expr)
@@ -664,7 +668,7 @@ where
 /--
 The `ModeledInductiveDecl` that added the inductive block of `info`, rebuilt from the constants
 `find?` gives, if the block was added as one: its model is read off the `let`s of
-`<first type>._model`, which the kernel names for their roles.
+`_model.<first type>`, which the kernel names for their roles.
 -/
 def ModeledInductiveDecl.ofConstants? (find? : Name → Option ConstantInfo) (info : InductiveVal) :
     Except String (Option ModeledInductiveDecl) := do

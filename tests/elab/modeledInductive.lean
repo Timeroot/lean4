@@ -314,7 +314,7 @@ run_elab do
   let rulePf ← elabAt r.levelParams (← `(by intros; rfl)) (← ruleStatement sig σ r r.rules[0]!)
   addDecl <| .modeledInductDecl {
     levelParams := [], numParams := 0, types := sig.types, recursors := recs.map .ofRecursorVal
-    typeModels := [{ type := tM, ctors := [cM] }]
+    typeModels := [{ type := tM, ctors := [cM], eta? := some (← elabAt [] (← `(fun (_ : True) (motive : Prop) (h : motive) => h)) (← elabTerm (← `(∀ (_ : True) (motive : Prop), motive → motive)) none)) }]
     recursorModels := [{ value := recM, rules := [rulePf] }] }
 
 /-- info: true -/
@@ -325,7 +325,7 @@ example (h : Pt) : @Pt.rec (fun _ => Nat) 3 h = 3 := rfl
 /-! ## Refused -/
 
 -- A rule proved by a proof of something else.
-/-- error: (kernel) the model's proof for T'.rec.T'.c does not prove what it must -/
+/-- error: (kernel) the model's term for 'T'.rec.T'.c' does not have the type it must have -/
 #guard_msgs in
 run_elab do
   let sig : Sig := { tSig with types := tSig.types.map fun t =>
@@ -349,7 +349,7 @@ run_elab do
 
 -- A structure-like type needs its projections modeled.
 /--
-error: (kernel) the model of 'S' must have a projection and a proof that it computes for each of its 1 fields
+error: (kernel) the model of 'S' must have, unless it is a proposition, a projection for each field and a proof that it computes, and a proof of eta exactly when 'S' is a proposition or has no indices and is not recursive
 -/
 #guard_msgs in
 run_elab do
@@ -373,10 +373,12 @@ run_elab do
     recursorModels := [{ value := recM, rules := [rulePf] }] }
 
 -- A proposition with one constructor is projected out of (`proj` reads its propositional
--- fields), so its model must prove those fields from any proof of it. Here `J` is modeled by
+-- fields), so its model must prove that its proofs are built by its constructor. Here `J` is modeled by
 -- `True`, and a recursor-shaped constant `J.weird : Bool → J` (also modeled) would make
 -- `(J.weird true).1 : False`.
-/-- error: (kernel) the model of 'J' must have a projection for each field `proj` reads -/
+/--
+error: (kernel) the model of 'J' must have, unless it is a proposition, a projection for each field and a proof that it computes, and a proof of eta exactly when 'J' is a proposition or has no indices and is not recursive
+-/
 #guard_msgs in
 run_elab do
   let J := Lean.mkConst `J

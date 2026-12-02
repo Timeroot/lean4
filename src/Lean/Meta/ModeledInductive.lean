@@ -689,6 +689,23 @@ def build (sig : Sig) (recs : Array RecursorVal) : MetaM (Array Declaration × M
       let cTy ← instantiateForall encCtors[cIdx]!.type params
       let nfields := cTy.getForallArity
       let teleJ := teles[j]!
+      if prop then
+        -- its proofs are built by its constructor: `∀ params idx x (motive : Prop), (∀ fields, motive) → motive`
+        let eta ← telescope teleJ false fun idx0 _ => do
+          let idx := idx0.extract 0 numIndices[j]!
+          withLocalDeclD `x (← enc.at lvls params j idx) fun x => do
+          withLocalDeclD `motive (.sort .zero) fun mot => do
+          withLocalDeclD `h (← telescope cTy false fun fields _ => kPi fields mot) fun h => do
+            let motive ← index.cases (← motiveFam .zero) fun m comps => do
+              withLocalDeclD `t (mkApp encApp (index.at m comps)) fun tt =>
+                kLam #[tt] (if m == j then mot else mkConst ``True)
+            let body ← encRecApp .zero motive (index.at j idx) x fun m args =>
+              pure (if m == cIdx then mkAppN h (args.extract 0 nfields) else mkConst ``True.intro)
+            kLam (params ++ idx ++ #[x, mot, h]) body
+        tm := { tm with eta? := some eta }
+        typeModels := typeModels.push tm
+        firstCtor := firstCtor + t.ctors.length
+        continue
       let projs ← telescope teleJ false fun idx0 _ => do
         let idx := idx0.extract 0 numIndices[j]!
         withLocalDeclD `x (← enc.at lvls params j idx) fun x => do
@@ -697,16 +714,11 @@ def build (sig : Sig) (recs : Array RecursorVal) : MetaM (Array Declaration × M
           let mut fs := cTy
           for i in [:nfields] do
             let D := fs.bindingDomain!
-            if prop && !(← isProp D) then
-              if fs.bindingBody!.hasLooseBVars then break
-              fs := fs.bindingBody!
-              continue
             let v ← getLevel D
             let Dlam ← kLam pix D
             let motive ← index.cases (← motiveFam v) fun m comps => do
               withLocalDeclD `t (mkApp encApp (index.at m comps)) fun tt => do
-                if m == j then
-                                    kLam #[tt] (Dlam.beta (params ++ comps |>.push tt))
+                if m == j then kLam #[tt] (Dlam.beta (params ++ comps |>.push tt))
                 else kLam #[tt] (mkConst ``PUnit [v])
             let body ← encRecApp v motive (index.at j idx) x fun m args =>
               pure (if m == cIdx then args[i]! else mkConst ``PUnit.unit [v])
@@ -715,26 +727,25 @@ def build (sig : Sig) (recs : Array RecursorVal) : MetaM (Array Declaration × M
             fs := fs.bindingBody!.instantiate1 (mkAppN p pix)
           return projs
       tm := { tm with projs := projs.toList }
-      unless prop do
-        let projEqs ← telescope cTy false fun fields _ => do
-          (List.range nfields).toArray.mapM fun i => do kLam (params ++ fields) (← mkHEqRefl fields[i]!)
-        tm := { tm with projEqs := projEqs.toList }
-        if numIndices[j]! == 0 && !isRec then
-          let eta ← withLocalDeclD `x (← enc.at lvls params j #[]) fun x => do
-            let motive ← index.cases (← motiveFam .zero) fun m comps => do
-              let ty := mkApp encApp (index.at m comps)
-              withLocalDeclD `t ty fun tt => do
-                if m == j then
-                  let lhs := mkAppN (.const encCtors[cIdx]!.name lvls) (params ++ projs.map fun p => mkAppN p (params.push tt))
-                  kLam #[tt] (mkApp3 (mkConst ``Eq [resultLevel]) ty lhs tt)
-                else kLam #[tt] (mkConst ``True)
-            let body ← encRecApp .zero motive (index.at j #[]) x fun m args => do
-              if m == cIdx then
-                let c := mkAppN (.const encCtors[cIdx]!.name lvls) (params ++ args.extract 0 nfields)
-                return mkApp2 (mkConst ``Eq.refl [resultLevel]) (← inferType c) c
-              else return mkConst ``True.intro
-            kLam (params.push x) body
-          tm := { tm with eta? := some eta }
+      let projEqs ← telescope cTy false fun fields _ => do
+        (List.range nfields).toArray.mapM fun i => do kLam (params ++ fields) (← mkHEqRefl fields[i]!)
+      tm := { tm with projEqs := projEqs.toList }
+      if numIndices[j]! == 0 && !isRec then
+        let eta ← withLocalDeclD `x (← enc.at lvls params j #[]) fun x => do
+          let motive ← index.cases (← motiveFam .zero) fun m comps => do
+            let ty := mkApp encApp (index.at m comps)
+            withLocalDeclD `t ty fun tt => do
+              if m == j then
+                let lhs := mkAppN (.const encCtors[cIdx]!.name lvls) (params ++ projs.map fun p => mkAppN p (params.push tt))
+                kLam #[tt] (mkApp3 (mkConst ``Eq [resultLevel]) ty lhs tt)
+              else kLam #[tt] (mkConst ``True)
+          let body ← encRecApp .zero motive (index.at j #[]) x fun m args => do
+            if m == cIdx then
+              let c := mkAppN (.const encCtors[cIdx]!.name lvls) (params ++ args.extract 0 nfields)
+              return mkApp2 (mkConst ``Eq.refl [resultLevel]) (← inferType c) c
+            else return mkConst ``True.intro
+          kLam (params.push x) body
+        tm := { tm with eta? := some eta }
     typeModels := typeModels.push tm
     firstCtor := firstCtor + t.ctors.length
   let decl : ModeledInductiveDecl := {

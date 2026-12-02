@@ -1,10 +1,14 @@
 import Lean
 /-!
-`Lean.Replay` reads `<first type>._model` as the model of a modeled inductive block. A constant of
-that name next to an ordinary inductive type is still checked: before, a theorem `RT._model` was
-taken for the model of `RT` and never sent to the kernel, so a false one was accepted.
+The kernel records the model of a modeled inductive block as `_model.<first type>`, and only the
+kernel declares names under `_model`, so `Lean.Replay` and `CollectAxioms` can read the constant of
+that name as the block's model.
 -/
 open Lean
+
+/-- error: (kernel) invalid declaration '_model.foo', it uses the reserved prefix '_model' -/
+#guard_msgs in
+theorem _model.foo : True := trivial
 
 /-- Replay the ordinary inductive type `RT` with `extra`, into the environment before `RT`. -/
 def replayWith (extra : ConstantInfo) : MetaM Unit := do
@@ -19,23 +23,19 @@ def replayWith (extra : ConstantInfo) : MetaM Unit := do
     logInfo "accepted"
   catch e => logInfo m!"rejected: {(← e.toMessageData.toString).replace "\n" " "}"
 
-def thm (type : Expr) : ConstantInfo :=
-  .thmInfo { name := `RT._model, levelParams := [], type, value := mkConst ``True.intro, all := [`RT._model] }
+-- a theorem of that name, which only the kernel could have declared, is not skipped as a model
+def forged : ConstantInfo :=
+  .thmInfo { name := `_model.RT, levelParams := [], type := mkConst ``False, value := mkConst ``True.intro,
+             all := [`_model.RT] }
 
-/--
-info: rejected: while replaying declaration 'RT._model': (kernel) declaration type mismatch, 'RT._model' has type   True but it is expected to have type   False
--/
+/-- info: rejected: '_model.RT' was not replayed -/
 #guard_msgs in
-run_meta replayWith (thm (mkConst ``False))
-
-/-- info: accepted -/
-#guard_msgs in
-run_meta replayWith (thm (mkConst ``True))
+run_meta replayWith forged
 
 -- a definition of that name is read as a model, and must be one
 def defn : ConstantInfo :=
-  .defnInfo { name := `RT._model, levelParams := [], type := mkConst ``Nat, value := mkNatLit 0, hints := .opaque,
-              safety := .safe, all := [`RT._model] }
+  .defnInfo { name := `_model.RT, levelParams := [], type := mkConst ``Nat, value := mkNatLit 0, hints := .opaque,
+              safety := .safe, all := [`_model.RT] }
 
 /-- info: rejected: while replaying declaration 'RT': the model of 'RT' is missing -/
 #guard_msgs in

@@ -106,6 +106,9 @@ public:
 
 void check_no_metavar_no_fvar(environment const & env, name const & n, expr const & e);
 void check_no_loose_bvars(environment const & env, expr const & e);
+/* `_model.first`: the model of the modeled inductive declaration whose first type is `first`. Only the
+   kernel declares names under `_model`. */
+name mk_model_name(name const & first);
 
 void initialize_environment();
 void finalize_environment();
