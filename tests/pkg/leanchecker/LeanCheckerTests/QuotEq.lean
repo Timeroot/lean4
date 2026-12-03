@@ -5,28 +5,40 @@ import Lean
 -- Test that `replay` correctly handles the dependency of `Quot` on `Eq`.
 -- `Quot.lift` and `Quot.ind` have types that reference `Eq`, so when replaying
 -- a minimal set of constants that includes `Quot` (via `Quot.sound`), we need
--- to ensure `Eq` is added to the kernel environment before `quotDecl`.
+-- to ensure `Eq` is added to the kernel environment before `Quot`.
 --
 -- See https://github.com/leanprover/comparator/issues/1
 
 open Lean
 
--- Test replaying a minimal set of constants including Quot from a fresh environment.
--- This exercises the fix for the Quot/Eq dependency ordering issue.
+-- Replays, from a fresh environment, the constants `Quot.sound` depends on: those it mentions, and
+-- for an inductive type its constructors, the rest of its block, its recursors and its model.
 #eval show IO Unit from do
-  -- Get the current environment which has all the constants we need
   let env ← importModules #[{ module := `Init }] {}
-
-  -- Build a minimal constant map with just Quot.sound, Eq, and their direct requirements
+  let mut recsOf : Std.HashMap Name (Array Name) := {}
+  for (n, ci) in env.constants.toList do
+    if let .recInfo rv := ci then
+      for t in rv.all do
+        recsOf := recsOf.insert t ((recsOf.getD t #[]).push n)
   let mut constants : Std.HashMap Name ConstantInfo := {}
-  for name in [`Quot.sound, `Eq, `Eq.refl, `Quot] do
-    if let some ci := env.find? name then
-      constants := constants.insert name ci
+  let mut todo := #[`Quot.sound]
+  while h : todo.size > 0 do
+    let name := todo.back
+    todo := todo.pop
+    if constants.contains name then continue
+    let some ci := env.find? name | continue
+    constants := constants.insert name ci
+    todo := todo ++ ci.getUsedConstantsAsSet.toArray
+    match ci with
+    | .inductInfo iv =>
+      todo := todo ++ iv.ctors ++ iv.all ++ recsOf.getD name #[]
+      todo := todo.push (mkModeledInductiveModelName iv.all.head!)
+    | .ctorInfo cv => todo := todo.push cv.induct
+    | .recInfo rv => todo := todo ++ rv.all
+    | _ => pure ()
 
-  IO.println s!"Constants to replay: {constants.size}"
+  IO.println s!"Replays Quot, Quot.mk and Eq: {[`Quot, `Quot.mk, `Eq].all constants.contains}"
 
-  -- Replay from a fresh environment - this would fail before the fix
-  -- if Quot was processed before Eq
   let freshEnv ← mkEmptyEnvironment
   let _ ← freshEnv.toKernelEnv.replay constants
 

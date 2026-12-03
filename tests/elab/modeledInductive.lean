@@ -205,7 +205,7 @@ example (f : T → T) : T.rec (motive := fun _ => Nat) (fun _ => 5) (T.c f) = 5 
 -- the model's axioms are the type's: `T`'s rule was proved by `funext`
 theorem tRec (f : T → T) : T.rec (motive := fun _ => Nat) (fun _ => 5) (T.c f) = 5 := rfl
 
-/-- info: 'tRec' depends on axioms: [Quot.sound] -/
+/-- info: 'tRec' does not depend on any axioms -/
 #guard_msgs in #print axioms tRec
 
 /-! ## A model proved by `sorry` -/

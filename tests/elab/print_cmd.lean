@@ -328,14 +328,22 @@ info: private def foo : Nat → Nat :=
 fun x => x + 1
 -/
 #guard_msgs in #print foo
-/-- info: Quotient primitive Quot.mk.{u} : {α : Sort u} → (r : α → α → Prop) → α → Quot r -/
+/-- info: constructor Quot.mk.{u} : {α : Sort u} → (r : α → α → Prop) → α → Quot r -/
 #guard_msgs in #print Quot.mk
 /--
-info: Quotient primitive Quot.ind.{u} : ∀ {α : Sort u} {r : α → α → Prop} {β : Quot r → Prop},
-  (∀ (a : α), β (Quot.mk r a)) → ∀ (q : Quot r), β q
+info: recursor Quot.ind.{u} {α : Sort u} {r : α → α → Prop} {β : Quot r → Prop} (mk : ∀ (a : α), β (Quot.mk r a))
+  (q : Quot r) : β q
+number of parameters: 2 (positions 1–2)
+number of motives: 1 (position 3)
+number of minor premises: 1 (position 4)
+number of indices: 0
+major premise position: 5
+rules:
+  Quot.ind mk (Quot.mk r a)
+    ==> mk a
 -/
 #guard_msgs in #print Quot.ind
-/-- info: Quotient primitive Quot.mk.{u} : {α : Sort u} → (r : α → α → Prop) → α → Quot r -/
+/-- info: constructor Quot.mk.{u} : {α : Sort u} → (r : α → α → Prop) → α → Quot r -/
 #guard_msgs in #print Quot.mk
 
 /-!
