@@ -21,10 +21,11 @@ def checkExport (args : List String) (silent : Bool) : IO UInt32 := do
     let env ← Lean.mkEmptyEnvironment
     let mut kernelEnv := env.toKernelEnv
     let origConstMap := exportEnv.constMap
-    -- Lean's kernel interprets just the addition of `Quot as adding all of these so adding them
-    -- multiple times leads to errors.
+    -- Lean's kernel interprets just the addition of a built-in `Quot` as adding all of these so
+    -- adding them multiple times leads to errors.
     let quotTargets := [`Quot.mk, `Quot.lift, `Quot.ind]
-    let kernelConstMap := quotTargets.foldl (init := origConstMap) (·.erase ·)
+    let kernelConstMap := if origConstMap[`Quot]? matches some (.quotInfo _) then
+      quotTargets.foldl (init := origConstMap) (·.erase ·) else origConstMap
     try
       kernelEnv ← kernelEnv.replay kernelConstMap (addInductive? := (Lean.Meta.ModeledInductive.supportConstants, Lean.Meta.ModeledInductive.addInductiveToKernelEnv))
       println "Lean default kernel accepts the solution" silent
