@@ -8975,7 +8975,7 @@ goto v_resetjp_2917_;
 }
 v_resetjp_2917_:
 {
-if (lean_obj_tag(v_val_2916_) == 5)
+if (lean_obj_tag(v_val_2916_) == 4)
 {
 lean_object* v_val_2920_; lean_object* v___x_2922_; uint8_t v_isShared_2923_; uint8_t v_isSharedCheck_2985_; 
 v_val_2920_ = lean_ctor_get(v_val_2916_, 0);

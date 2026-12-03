@@ -854,7 +854,7 @@ lean_object* v_val_123_;
 v_val_123_ = lean_ctor_get(v___x_121_, 0);
 lean_inc(v_val_123_);
 lean_dec_ref_known(v___x_121_, 1);
-if (lean_obj_tag(v_val_123_) == 5)
+if (lean_obj_tag(v_val_123_) == 4)
 {
 lean_object* v_val_124_; lean_object* v_numParams_125_; lean_object* v_nargs_126_; lean_object* v_dummy_127_; lean_object* v___x_128_; lean_object* v___x_129_; lean_object* v___x_130_; lean_object* v___x_131_; lean_object* v___x_132_; lean_object* v___x_133_; lean_object* v___x_134_; lean_object* v___x_136_; 
 v_val_124_ = lean_ctor_get(v_val_123_, 0);
@@ -4215,7 +4215,7 @@ lean_object* v_val_1463_;
 v_val_1463_ = lean_ctor_get(v___x_1462_, 0);
 lean_inc(v_val_1463_);
 lean_dec_ref_known(v___x_1462_, 1);
-if (lean_obj_tag(v_val_1463_) == 5)
+if (lean_obj_tag(v_val_1463_) == 4)
 {
 lean_object* v_val_1464_; lean_object* v_numParams_1465_; lean_object* v_numIndices_1466_; lean_object* v___y_1468_; lean_object* v___y_1469_; lean_object* v___y_1470_; lean_object* v___y_1471_; lean_object* v___y_1492_; lean_object* v___y_1493_; lean_object* v___y_1494_; lean_object* v___y_1495_; lean_object* v___x_1509_; uint8_t v___x_1510_; 
 v_val_1464_ = lean_ctor_get(v_val_1463_, 0);
@@ -4917,7 +4917,7 @@ goto v_resetjp_1679_;
 }
 v_resetjp_1679_:
 {
-if (lean_obj_tag(v_val_1678_) == 5)
+if (lean_obj_tag(v_val_1678_) == 4)
 {
 lean_object* v_val_1682_; lean_object* v___x_1684_; uint8_t v_isShared_1685_; uint8_t v_isSharedCheck_1715_; 
 v_val_1682_ = lean_ctor_get(v_val_1678_, 0);

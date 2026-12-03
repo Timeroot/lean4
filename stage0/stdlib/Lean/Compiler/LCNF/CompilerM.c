@@ -3157,7 +3157,7 @@ lean_object* v_val_851_;
 v_val_851_ = lean_ctor_get(v___x_850_, 0);
 lean_inc(v_val_851_);
 lean_dec_ref_known(v___x_850_, 1);
-if (lean_obj_tag(v_val_851_) == 6)
+if (lean_obj_tag(v_val_851_) == 5)
 {
 lean_object* v___x_853_; uint8_t v_isShared_854_; uint8_t v_isSharedCheck_860_; 
 lean_del_object(v___x_837_);
@@ -5549,8 +5549,8 @@ return v___x_1806_;
 else
 {
 lean_object* v___x_1807_; 
-lean_dec_ref_known(v_e_1763_, 2);
 lean_dec(v_n_1802_);
+lean_dec_ref_known(v_e_1763_, 2);
 v___x_1807_ = lean_box(1);
 return v___x_1807_;
 }

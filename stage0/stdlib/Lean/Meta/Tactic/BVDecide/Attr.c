@@ -18663,7 +18663,7 @@ goto v_resetjp_5171_;
 }
 v_resetjp_5171_:
 {
-if (lean_obj_tag(v_a_5170_) == 6)
+if (lean_obj_tag(v_a_5170_) == 5)
 {
 lean_object* v_val_5174_; lean_object* v_numFields_5175_; uint8_t v___x_5176_; lean_object* v___x_5177_; lean_object* v___x_5179_; 
 v_val_5174_ = lean_ctor_get(v_a_5170_, 0);
@@ -18820,7 +18820,7 @@ goto v_resetjp_5207_;
 }
 v_resetjp_5207_:
 {
-if (lean_obj_tag(v_a_5206_) == 5)
+if (lean_obj_tag(v_a_5206_) == 4)
 {
 lean_object* v_val_5210_; lean_object* v_toConstantVal_5211_; lean_object* v_numParams_5212_; lean_object* v_numIndices_5213_; lean_object* v_ctors_5214_; uint8_t v_isRec_5215_; uint8_t v_isUnsafe_5216_; lean_object* v_type_5217_; uint8_t v___x_5218_; 
 v_val_5210_ = lean_ctor_get(v_a_5206_, 0);
@@ -19272,7 +19272,7 @@ goto v_resetjp_5293_;
 }
 v_resetjp_5293_:
 {
-if (lean_obj_tag(v_a_5292_) == 5)
+if (lean_obj_tag(v_a_5292_) == 4)
 {
 lean_object* v_val_5296_; uint8_t v_isRec_5297_; 
 v_val_5296_ = lean_ctor_get(v_a_5292_, 0);

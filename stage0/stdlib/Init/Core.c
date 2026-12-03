@@ -6441,19 +6441,19 @@ lean_dec(v_a_2912_);
 return v_res_2913_;
 }
 }
-LEAN_EXPORT lean_object* l_Quotient_lift___redArg(lean_object* v_f_2914_, lean_object* v_a_2915_){
+LEAN_EXPORT lean_object* l_Quotient_lift___redArg(lean_object* v_f_2914_, lean_object* v_q_2915_){
 _start:
 {
 lean_object* v___x_2916_; 
-v___x_2916_ = lean_apply_1(v_f_2914_, v_a_2915_);
+v___x_2916_ = lean_apply_1(v_f_2914_, v_q_2915_);
 return v___x_2916_;
 }
 }
-LEAN_EXPORT lean_object* l_Quotient_lift(lean_object* v_00_u03b1_2917_, lean_object* v_00_u03b2_2918_, lean_object* v_s_2919_, lean_object* v_f_2920_, lean_object* v_a_2921_, lean_object* v_a_2922_){
+LEAN_EXPORT lean_object* l_Quotient_lift(lean_object* v_00_u03b1_2917_, lean_object* v_00_u03b2_2918_, lean_object* v_s_2919_, lean_object* v_f_2920_, lean_object* v_h_2921_, lean_object* v_q_2922_){
 _start:
 {
 lean_object* v___x_2923_; 
-v___x_2923_ = lean_apply_1(v_f_2920_, v_a_2922_);
+v___x_2923_ = lean_apply_1(v_f_2920_, v_q_2922_);
 return v___x_2923_;
 }
 }

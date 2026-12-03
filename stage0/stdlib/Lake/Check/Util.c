@@ -113,7 +113,7 @@ _start:
 {
 switch(lean_obj_tag(v_info_43_))
 {
-case 5:
+case 4:
 {
 lean_object* v_val_50_; lean_object* v_all_51_; lean_object* v_ctors_52_; lean_object* v___f_53_; lean_object* v___x_54_; lean_object* v___x_55_; 
 lean_dec(v_toPure_48_);
@@ -136,7 +136,7 @@ v___x_54_ = l_List_forM___redArg(v_inst_44_, v_ctors_52_, v_f_45_);
 v___x_55_ = lean_apply_4(v_toBind_46_, lean_box(0), lean_box(0), v___x_54_, v___f_53_);
 return v___x_55_;
 }
-case 6:
+case 5:
 {
 lean_object* v_val_56_; lean_object* v_induct_57_; lean_object* v___x_58_; 
 lean_dec(v_toPure_48_);
@@ -152,7 +152,7 @@ lean_dec_ref(v_val_56_);
 v___x_58_ = lean_apply_1(v_f_45_, v_induct_57_);
 return v___x_58_;
 }
-case 7:
+case 6:
 {
 lean_object* v_val_59_; lean_object* v_rules_60_; lean_object* v___x_61_; 
 lean_dec(v_toPure_48_);

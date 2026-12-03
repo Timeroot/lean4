@@ -4970,7 +4970,7 @@ lean_object* v_a_1612_;
 v_a_1612_ = lean_ctor_get(v___x_1611_, 0);
 lean_inc(v_a_1612_);
 lean_dec_ref_known(v___x_1611_, 1);
-if (lean_obj_tag(v_a_1612_) == 5)
+if (lean_obj_tag(v_a_1612_) == 4)
 {
 lean_object* v___x_1613_; lean_object* v___x_1614_; lean_object* v___x_1615_; 
 lean_dec_ref_known(v_a_1612_, 1);

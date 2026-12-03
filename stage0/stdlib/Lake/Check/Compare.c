@@ -648,7 +648,7 @@ v___jp_178_:
 {
 switch(lean_obj_tag(v_info_174_))
 {
-case 5:
+case 4:
 {
 lean_object* v_val_181_; lean_object* v_all_182_; lean_object* v_ctors_183_; lean_object* v___x_184_; 
 v_val_181_ = lean_ctor_get(v_info_174_, 0);
@@ -680,7 +680,7 @@ v___x_187_ = l_List_forM___at___00Lake_Check_runForUsedConsts___at___00__private
 return v___x_187_;
 }
 }
-case 6:
+case 5:
 {
 lean_object* v_val_188_; lean_object* v_induct_189_; lean_object* v___x_190_; 
 v_val_188_ = lean_ctor_get(v_info_174_, 0);
@@ -693,7 +693,7 @@ lean_inc_ref(v___y_179_);
 v___x_190_ = lean_apply_3(v_f_175_, v_induct_189_, v___y_179_, v___y_180_);
 return v___x_190_;
 }
-case 7:
+case 6:
 {
 lean_object* v_val_191_; lean_object* v_rules_192_; lean_object* v___x_193_; 
 v_val_191_ = lean_ctor_get(v_info_174_, 0);
@@ -2249,8 +2249,8 @@ goto v___jp_724_;
 }
 else
 {
-lean_dec_ref_known(v_val_741_, 1);
 lean_dec(v_val_747_);
+lean_dec_ref_known(v_val_741_, 1);
 lean_dec_ref(v_b_712_);
 goto v___jp_717_;
 }

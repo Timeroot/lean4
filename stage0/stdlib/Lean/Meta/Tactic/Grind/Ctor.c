@@ -2972,7 +2972,7 @@ goto v_resetjp_1032_;
 }
 v_resetjp_1032_:
 {
-if (lean_obj_tag(v_a_1031_) == 6)
+if (lean_obj_tag(v_a_1031_) == 5)
 {
 lean_object* v_val_1035_; lean_object* v___x_1036_; 
 lean_del_object(v___x_1033_);
@@ -3002,7 +3002,7 @@ goto v_resetjp_1038_;
 }
 v_resetjp_1038_:
 {
-if (lean_obj_tag(v_a_1037_) == 6)
+if (lean_obj_tag(v_a_1037_) == 5)
 {
 lean_object* v_val_1041_; lean_object* v_induct_1042_; lean_object* v_numParams_1043_; lean_object* v_induct_1044_; lean_object* v_numParams_1045_; uint8_t v___x_1046_; 
 v_val_1041_ = lean_ctor_get(v_a_1037_, 0);
@@ -3721,8 +3721,8 @@ v___x_1183_ = l_Lean_executeReservedNameAction(v___x_1179_, v___y_990_, v___y_99
 if (lean_obj_tag(v___x_1183_) == 0)
 {
 lean_dec_ref_known(v___x_1183_, 1);
-v___y_1002_ = v___y_1089_;
-v___y_1003_ = v___x_1179_;
+v___y_1002_ = v___x_1179_;
+v___y_1003_ = v___y_1089_;
 v___y_1004_ = v___y_982_;
 v___y_1005_ = v___y_984_;
 v___y_1006_ = v___y_988_;
@@ -3743,8 +3743,8 @@ return v___x_1183_;
 }
 else
 {
-v___y_1002_ = v___y_1089_;
-v___y_1003_ = v___x_1179_;
+v___y_1002_ = v___x_1179_;
+v___y_1003_ = v___y_1089_;
 v___y_1004_ = v___y_982_;
 v___y_1005_ = v___y_984_;
 v___y_1006_ = v___y_988_;
@@ -4106,8 +4106,8 @@ return v___x_1237_;
 v___jp_1001_:
 {
 lean_object* v___x_1010_; lean_object* v___x_1011_; lean_object* v___x_1012_; lean_object* v___x_1013_; 
-lean_inc(v___y_1003_);
-v___x_1010_ = l_Lean_mkConst(v___y_1003_, v_us_1000_);
+lean_inc(v___y_1002_);
+v___x_1010_ = l_Lean_mkConst(v___y_1002_, v_us_1000_);
 v___x_1011_ = l_Lean_mkAppN(v___x_1010_, v_args_u2081_976_);
 lean_dec_ref(v_args_u2081_976_);
 v___x_1012_ = l_Lean_mkAppN(v___x_1011_, v_x_980_);
@@ -4125,11 +4125,11 @@ v_a_1014_ = lean_ctor_get(v___x_1013_, 0);
 lean_inc(v_a_1014_);
 lean_dec_ref_known(v___x_1013_, 1);
 v___x_1015_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_1015_, 0, v___y_1003_);
+lean_ctor_set(v___x_1015_, 0, v___y_1002_);
 v___x_1016_ = lean_alloc_ctor(7, 1, 0);
 lean_ctor_set(v___x_1016_, 0, v___x_1015_);
 v___x_1017_ = lean_box(1);
-v___x_1018_ = l_Lean_Meta_Grind_addNewRawFact___redArg(v___x_1012_, v_a_1014_, v___y_1002_, v___x_1016_, v___x_1017_, v___y_1004_, v___y_1005_, v___y_1006_, v___y_1007_, v___y_1008_, v___y_1009_);
+v___x_1018_ = l_Lean_Meta_Grind_addNewRawFact___redArg(v___x_1012_, v_a_1014_, v___y_1003_, v___x_1016_, v___x_1017_, v___y_1004_, v___y_1005_, v___y_1006_, v___y_1007_, v___y_1008_, v___y_1009_);
 return v___x_1018_;
 }
 else

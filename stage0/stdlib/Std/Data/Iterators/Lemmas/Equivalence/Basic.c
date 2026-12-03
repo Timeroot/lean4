@@ -79,35 +79,35 @@ lean_dec_ref(v_bit_20_);
 return v_res_21_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Lemmas_Equivalence_Basic_0__Std_quotOfQuot___redArg(lean_object* v_a_22_){
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Lemmas_Equivalence_Basic_0__Std_quotOfQuot___redArg(lean_object* v_q_22_){
 _start:
 {
-lean_inc(v_a_22_);
-return v_a_22_;
+lean_inc(v_q_22_);
+return v_q_22_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Lemmas_Equivalence_Basic_0__Std_quotOfQuot___redArg___boxed(lean_object* v_a_23_){
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Lemmas_Equivalence_Basic_0__Std_quotOfQuot___redArg___boxed(lean_object* v_q_23_){
 _start:
 {
 lean_object* v_res_24_; 
-v_res_24_ = l___private_Std_Data_Iterators_Lemmas_Equivalence_Basic_0__Std_quotOfQuot___redArg(v_a_23_);
-lean_dec(v_a_23_);
+v_res_24_ = l___private_Std_Data_Iterators_Lemmas_Equivalence_Basic_0__Std_quotOfQuot___redArg(v_q_23_);
+lean_dec(v_q_23_);
 return v_res_24_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Lemmas_Equivalence_Basic_0__Std_quotOfQuot(lean_object* v_00_u03b1_25_, lean_object* v_R_26_, lean_object* v_S_27_, lean_object* v_h_28_, lean_object* v_a_29_){
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Lemmas_Equivalence_Basic_0__Std_quotOfQuot(lean_object* v_00_u03b1_25_, lean_object* v_R_26_, lean_object* v_S_27_, lean_object* v_h_28_, lean_object* v_q_29_){
 _start:
 {
-lean_inc(v_a_29_);
-return v_a_29_;
+lean_inc(v_q_29_);
+return v_q_29_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Lemmas_Equivalence_Basic_0__Std_quotOfQuot___boxed(lean_object* v_00_u03b1_30_, lean_object* v_R_31_, lean_object* v_S_32_, lean_object* v_h_33_, lean_object* v_a_34_){
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Lemmas_Equivalence_Basic_0__Std_quotOfQuot___boxed(lean_object* v_00_u03b1_30_, lean_object* v_R_31_, lean_object* v_S_32_, lean_object* v_h_33_, lean_object* v_q_34_){
 _start:
 {
 lean_object* v_res_35_; 
-v_res_35_ = l___private_Std_Data_Iterators_Lemmas_Equivalence_Basic_0__Std_quotOfQuot(v_00_u03b1_30_, v_R_31_, v_S_32_, v_h_33_, v_a_34_);
-lean_dec(v_a_34_);
+v_res_35_ = l___private_Std_Data_Iterators_Lemmas_Equivalence_Basic_0__Std_quotOfQuot(v_00_u03b1_30_, v_R_31_, v_S_32_, v_h_33_, v_q_34_);
+lean_dec(v_q_34_);
 return v_res_35_;
 }
 }

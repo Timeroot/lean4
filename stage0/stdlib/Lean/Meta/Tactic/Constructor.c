@@ -1324,7 +1324,7 @@ lean_object* v_val_334_;
 v_val_334_ = lean_ctor_get(v___x_333_, 0);
 lean_inc(v_val_334_);
 lean_dec_ref_known(v___x_333_, 1);
-if (lean_obj_tag(v_val_334_) == 5)
+if (lean_obj_tag(v_val_334_) == 4)
 {
 lean_object* v_val_335_; lean_object* v_ctors_336_; lean_object* v___x_337_; lean_object* v___x_338_; lean_object* v___x_339_; 
 v_val_335_ = lean_ctor_get(v_val_334_, 0);
@@ -2750,7 +2750,7 @@ goto v_resetjp_869_;
 }
 v_resetjp_869_:
 {
-if (lean_obj_tag(v_val_868_) == 5)
+if (lean_obj_tag(v_val_868_) == 4)
 {
 lean_object* v_val_872_; uint8_t v_notStructure_873_; 
 v_val_872_ = lean_ctor_get(v_val_868_, 0);
@@ -2780,7 +2780,7 @@ lean_object* v_a_878_;
 v_a_878_ = lean_ctor_get(v___x_877_, 0);
 lean_inc(v_a_878_);
 lean_dec_ref_known(v___x_877_, 1);
-if (lean_obj_tag(v_a_878_) == 6)
+if (lean_obj_tag(v_a_878_) == 5)
 {
 lean_object* v_val_879_; lean_object* v_toConstantVal_880_; lean_object* v_numParams_881_; lean_object* v_numFields_882_; lean_object* v___y_884_; lean_object* v___y_885_; lean_object* v___y_886_; lean_object* v___y_887_; lean_object* v___x_961_; uint8_t v___x_962_; 
 v_val_879_ = lean_ctor_get(v_a_878_, 0);

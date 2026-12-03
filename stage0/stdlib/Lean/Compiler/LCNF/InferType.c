@@ -5526,7 +5526,7 @@ lean_object* v_val_1785_;
 v_val_1785_ = lean_ctor_get(v___x_1784_, 0);
 lean_inc(v_val_1785_);
 lean_dec_ref_known(v___x_1784_, 1);
-if (lean_obj_tag(v_val_1785_) == 5)
+if (lean_obj_tag(v_val_1785_) == 4)
 {
 lean_object* v_val_1786_; uint8_t v_notStructure_1787_; 
 v_val_1786_ = lean_ctor_get(v_val_1785_, 0);
@@ -5579,7 +5579,7 @@ lean_object* v_a_1797_;
 v_a_1797_ = lean_ctor_get(v___x_1796_, 0);
 lean_inc(v_a_1797_);
 lean_dec_ref_known(v___x_1796_, 1);
-if (lean_obj_tag(v_a_1797_) == 6)
+if (lean_obj_tag(v_a_1797_) == 5)
 {
 lean_object* v_val_1798_; lean_object* v_dummy_1799_; lean_object* v_nargs_1800_; lean_object* v___x_1801_; lean_object* v___x_1802_; lean_object* v___x_1803_; lean_object* v___x_1804_; lean_object* v___x_1805_; lean_object* v___x_1806_; uint8_t v___x_1807_; 
 v_val_1798_ = lean_ctor_get(v_a_1797_, 0);

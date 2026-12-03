@@ -724,7 +724,7 @@ goto v_resetjp_266_;
 }
 v_resetjp_266_:
 {
-if (lean_obj_tag(v_val_265_) == 6)
+if (lean_obj_tag(v_val_265_) == 5)
 {
 lean_object* v_val_269_; lean_object* v_induct_270_; lean_object* v___x_272_; 
 v_val_269_ = lean_ctor_get(v_val_265_, 0);

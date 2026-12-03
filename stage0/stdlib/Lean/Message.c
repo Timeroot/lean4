@@ -15350,7 +15350,7 @@ lean_object* v_env_4732_; lean_object* v_decl_4733_; lean_object* v_givenType_47
 v_env_4732_ = lean_ctor_get(v_e_4699_, 0);
 lean_inc_ref(v_env_4732_);
 v_decl_4733_ = lean_ctor_get(v_e_4699_, 1);
-lean_inc(v_decl_4733_);
+lean_inc_ref(v_decl_4733_);
 v_givenType_4734_ = lean_ctor_get(v_e_4699_, 2);
 lean_inc_ref(v_givenType_4734_);
 lean_dec_ref_known(v_e_4699_, 3);
@@ -15397,7 +15397,7 @@ default:
 {
 lean_object* v___x_4748_; lean_object* v___x_4749_; 
 lean_dec_ref(v_givenType_4734_);
-lean_dec(v_decl_4733_);
+lean_dec_ref(v_decl_4733_);
 v___x_4748_ = lean_obj_once(&l_Lean_Kernel_Exception_toMessageData___closed__10, &l_Lean_Kernel_Exception_toMessageData___closed__10_once, _init_l_Lean_Kernel_Exception_toMessageData___closed__10);
 v___x_4749_ = l___private_Lean_Message_0__Lean_Kernel_Exception_mkCtx(v_env_4732_, v___x_4735_, v_opts_4700_, v___x_4748_);
 return v___x_4749_;

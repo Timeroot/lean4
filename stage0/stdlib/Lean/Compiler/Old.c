@@ -226,7 +226,7 @@ v___x_64_ = lean_mk_empty_array_with_capacity(v___x_63_);
 v___x_65_ = lean_array_push(v___x_64_, v_name_62_);
 return v___x_65_;
 }
-case 5:
+case 4:
 {
 lean_object* v_defns_66_; lean_object* v___x_67_; size_t v_sz_68_; size_t v___x_69_; lean_object* v___x_70_; 
 v_defns_66_ = lean_ctor_get(v_x_47_, 0);
@@ -241,7 +241,7 @@ return v___x_70_;
 default: 
 {
 lean_object* v___x_71_; 
-lean_dec(v_x_47_);
+lean_dec_ref(v_x_47_);
 v___x_71_ = ((lean_object*)(l_Lean_Compiler_getDeclNamesForCodeGen___closed__0));
 return v___x_71_;
 }

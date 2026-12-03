@@ -229,7 +229,7 @@ goto v_resetjp_62_;
 }
 v_resetjp_62_:
 {
-if (lean_obj_tag(v_val_61_) == 7)
+if (lean_obj_tag(v_val_61_) == 6)
 {
 lean_object* v_val_65_; lean_object* v___x_66_; lean_object* v___x_67_; uint8_t v___x_68_; 
 v_val_65_ = lean_ctor_get(v_val_61_, 0);

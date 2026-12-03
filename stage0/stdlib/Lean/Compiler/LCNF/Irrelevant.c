@@ -2429,7 +2429,7 @@ lean_object* v_a_766_;
 v_a_766_ = lean_ctor_get(v___x_765_, 0);
 lean_inc(v_a_766_);
 lean_dec_ref_known(v___x_765_, 1);
-if (lean_obj_tag(v_a_766_) == 6)
+if (lean_obj_tag(v_a_766_) == 5)
 {
 lean_object* v_val_767_; lean_object* v___x_769_; uint8_t v_isShared_770_; uint8_t v_isSharedCheck_809_; 
 v_val_767_ = lean_ctor_get(v_a_766_, 0);
@@ -3217,7 +3217,7 @@ goto v_resetjp_1066_;
 }
 v_resetjp_1066_:
 {
-if (lean_obj_tag(v_a_1065_) == 5)
+if (lean_obj_tag(v_a_1065_) == 4)
 {
 lean_object* v_val_1074_; uint8_t v_isUnsafe_1075_; 
 v_val_1074_ = lean_ctor_get(v_a_1065_, 0);
@@ -4007,7 +4007,7 @@ goto v_resetjp_1269_;
 }
 v_resetjp_1269_:
 {
-if (lean_obj_tag(v_a_1268_) == 5)
+if (lean_obj_tag(v_a_1268_) == 4)
 {
 lean_object* v___x_1272_; lean_object* v_toEnvExtension_1273_; lean_object* v_env_1274_; lean_object* v_asyncMode_1275_; uint8_t v___x_1276_; lean_object* v___x_1277_; 
 lean_dec_ref_known(v_a_1268_, 1);

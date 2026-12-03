@@ -267,8 +267,13 @@ class add_modeled_inductive_fn {
         if (rm) to_buffer(rm->get_rules(), proofs);
         if (rm && rules.size() != proofs.size())
             fail(sstream() << "the model of '" << r.get_name() << "' has " << proofs.size() << " rule proofs, expected " << rules.size());
+        name_set seen;
         for (size_t k = 0; k < rules.size(); k++) {
             recursor_rule const & rule = rules[k];
+            /* the reduction uses the first rule for a constructor */
+            if (seen.contains(rule.get_cnstr()))
+                fail(sstream() << "'" << r.get_name() << "' has more than one rule for '" << rule.get_cnstr() << "'");
+            seen.insert(rule.get_cnstr());
             optional<constant_info> c = env.find(rule.get_cnstr());
             if (!c || !c->is_constructor() || c->to_constructor_val().get_induct() != const_name(J) ||
                 c->to_constructor_val().get_nfields() != rule.get_nfields())

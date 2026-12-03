@@ -1162,11 +1162,11 @@ v_val_274_ = lean_ctor_get(v___x_273_, 0);
 lean_inc(v_val_274_);
 lean_dec_ref_known(v___x_273_, 1);
 v_kind_275_ = lean_ctor_get_uint8(v_val_274_, sizeof(void*)*3);
-if (v_kind_275_ == 6)
+if (v_kind_275_ == 5)
 {
 lean_object* v___x_276_; 
 v___x_276_ = l_Lean_AsyncConstantInfo_toConstantInfo(v_val_274_);
-if (lean_obj_tag(v___x_276_) == 6)
+if (lean_obj_tag(v___x_276_) == 5)
 {
 lean_object* v_val_277_; lean_object* v___x_279_; uint8_t v_isShared_280_; uint8_t v_isSharedCheck_284_; 
 lean_dec(v_constName_258_);
@@ -1672,7 +1672,7 @@ _start:
 lean_object* v___x_433_; lean_object* v___x_434_; lean_object* v___x_435_; lean_object* v___x_436_; lean_object* v___x_437_; lean_object* v___x_438_; 
 v___x_433_ = ((lean_object*)(l_Lean_Meta_whnfEasyCases___at___00Lean_Meta_whnfEasyCases___at___00Lean_Meta_whnfHeadPred___at___00Lean_Elab_ComputedFields_getComputedFieldValue_spec__0_spec__0_spec__2___closed__2));
 v___x_434_ = lean_unsigned_to_nat(22u);
-v___x_435_ = lean_unsigned_to_nat(434u);
+v___x_435_ = lean_unsigned_to_nat(395u);
 v___x_436_ = ((lean_object*)(l_Lean_Meta_whnfEasyCases___at___00Lean_Meta_whnfEasyCases___at___00Lean_Meta_whnfHeadPred___at___00Lean_Elab_ComputedFields_getComputedFieldValue_spec__0_spec__0_spec__2___closed__1));
 v___x_437_ = ((lean_object*)(l_Lean_Meta_whnfEasyCases___at___00Lean_Meta_whnfEasyCases___at___00Lean_Meta_whnfHeadPred___at___00Lean_Elab_ComputedFields_getComputedFieldValue_spec__0_spec__0_spec__2___closed__0));
 v___x_438_ = l_mkPanicMessageWithDecl(v___x_437_, v___x_436_, v___x_435_, v___x_434_, v___x_433_);
@@ -3252,11 +3252,11 @@ v_val_829_ = lean_ctor_get(v___x_828_, 0);
 lean_inc(v_val_829_);
 lean_dec_ref_known(v___x_828_, 1);
 v_kind_830_ = lean_ctor_get_uint8(v_val_829_, sizeof(void*)*3);
-if (v_kind_830_ == 6)
+if (v_kind_830_ == 5)
 {
 lean_object* v___x_831_; 
 v___x_831_ = l_Lean_AsyncConstantInfo_toConstantInfo(v_val_829_);
-if (lean_obj_tag(v___x_831_) == 6)
+if (lean_obj_tag(v___x_831_) == 5)
 {
 lean_object* v_val_832_; lean_object* v___x_834_; uint8_t v_isShared_835_; uint8_t v_isSharedCheck_839_; 
 lean_dec(v_constName_811_);
@@ -4819,7 +4819,7 @@ lean_ctor_set(v___x_1413_, 0, v___x_1412_);
 lean_ctor_set(v___x_1413_, 1, v___x_1409_);
 lean_inc(v_numParams_1401_);
 lean_inc(v_levelParams_1405_);
-v___x_1414_ = lean_alloc_ctor(6, 3, 1);
+v___x_1414_ = lean_alloc_ctor(5, 3, 1);
 lean_ctor_set(v___x_1414_, 0, v_levelParams_1405_);
 lean_ctor_set(v___x_1414_, 1, v_numParams_1401_);
 lean_ctor_set(v___x_1414_, 2, v___x_1413_);

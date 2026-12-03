@@ -5438,7 +5438,7 @@ goto v_resetjp_2042_;
 }
 v_resetjp_2042_:
 {
-if (lean_obj_tag(v_a_2041_) == 6)
+if (lean_obj_tag(v_a_2041_) == 5)
 {
 lean_object* v_val_2045_; lean_object* v___x_2046_; lean_object* v_env_2047_; lean_object* v_toConstantVal_2048_; lean_object* v_induct_2049_; uint8_t v___x_2050_; 
 v_val_2045_ = lean_ctor_get(v_a_2041_, 0);
@@ -11818,8 +11818,8 @@ v___x_4685_ = l_Lean_Environment_contains(v_env_4683_, v_pre_4680_, v___x_4684_)
 if (v___x_4685_ == 0)
 {
 lean_object* v___x_4686_; lean_object* v___x_4687_; 
-lean_dec_ref_known(v_name_4676_, 2);
 lean_dec(v_pre_4680_);
+lean_dec_ref_known(v_name_4676_, 2);
 lean_dec(v___x_4675_);
 v___x_4686_ = lean_box(v___x_4685_);
 v___x_4687_ = lean_alloc_ctor(0, 1, 0);
@@ -11839,8 +11839,8 @@ v___x_4698_ = lean_string_dec_eq(v_str_4681_, v___x_4697_);
 if (v___x_4698_ == 0)
 {
 lean_object* v___x_4699_; lean_object* v___x_4700_; 
-lean_dec_ref_known(v_name_4676_, 2);
 lean_dec(v_pre_4680_);
+lean_dec_ref_known(v_name_4676_, 2);
 lean_dec(v___x_4675_);
 v___x_4699_ = lean_box(v___x_4698_);
 v___x_4700_ = lean_alloc_ctor(0, 1, 0);
@@ -12096,8 +12096,8 @@ else
 lean_object* v_a_4755_; 
 lean_dec(v___x_4717_);
 lean_dec_ref_known(v___x_4712_, 7);
-lean_dec_ref_known(v_name_4676_, 2);
 lean_dec(v_pre_4680_);
+lean_dec_ref_known(v_name_4676_, 2);
 v_a_4755_ = lean_ctor_get(v___x_4723_, 0);
 lean_inc(v_a_4755_);
 lean_dec_ref_known(v___x_4723_, 1);
@@ -12358,8 +12358,8 @@ lean_object* v_a_4823_;
 lean_dec(v___x_4787_);
 lean_dec_ref_known(v___x_4782_, 7);
 lean_dec(v___x_4762_);
-lean_dec_ref_known(v_name_4676_, 2);
 lean_dec(v_pre_4680_);
+lean_dec_ref_known(v_name_4676_, 2);
 v_a_4823_ = lean_ctor_get(v___x_4788_, 0);
 lean_inc(v_a_4823_);
 lean_dec_ref_known(v___x_4788_, 1);

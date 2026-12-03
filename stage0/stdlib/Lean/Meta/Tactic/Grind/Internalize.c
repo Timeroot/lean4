@@ -21606,7 +21606,7 @@ lean_object* v_val_7073_;
 v_val_7073_ = lean_ctor_get(v___x_7072_, 0);
 lean_inc(v_val_7073_);
 lean_dec_ref_known(v___x_7072_, 1);
-if (lean_obj_tag(v_val_7073_) == 5)
+if (lean_obj_tag(v_val_7073_) == 4)
 {
 lean_object* v_val_7074_; uint8_t v_isRec_7075_; 
 v_val_7074_ = lean_ctor_get(v_val_7073_, 0);
@@ -21695,7 +21695,7 @@ goto v_resetjp_7090_;
 }
 v_resetjp_7090_:
 {
-if (lean_obj_tag(v_a_7089_) == 6)
+if (lean_obj_tag(v_a_7089_) == 5)
 {
 lean_object* v_val_7093_; lean_object* v_toConstantVal_7094_; lean_object* v_numFields_7095_; lean_object* v_name_7096_; uint8_t v___x_7097_; 
 v_val_7093_ = lean_ctor_get(v_a_7089_, 0);

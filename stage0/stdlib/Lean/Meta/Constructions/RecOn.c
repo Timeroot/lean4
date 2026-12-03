@@ -2242,7 +2242,7 @@ lean_object* v_a_930_;
 v_a_930_ = lean_ctor_get(v___x_929_, 0);
 lean_inc(v_a_930_);
 lean_dec_ref_known(v___x_929_, 1);
-if (lean_obj_tag(v_a_930_) == 7)
+if (lean_obj_tag(v_a_930_) == 6)
 {
 lean_object* v_val_931_; lean_object* v___x_932_; 
 lean_dec(v___x_928_);

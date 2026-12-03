@@ -746,7 +746,7 @@ _start:
 {
 uint8_t v_res_226_; lean_object* v_r_227_; 
 v_res_226_ = l_Std_ExtHashSet_contains___redArg(v_x_222_, v_x_223_, v_m_224_, v_a_225_);
-lean_dec(v_m_224_);
+lean_dec_ref(v_m_224_);
 v_r_227_ = lean_box(v_res_226_);
 return v_r_227_;
 }
@@ -764,7 +764,7 @@ _start:
 {
 uint8_t v_res_243_; lean_object* v_r_244_; 
 v_res_243_ = l_Std_ExtHashSet_contains(v_00_u03b1_236_, v_x_237_, v_x_238_, v_inst_239_, v_inst_240_, v_m_241_, v_a_242_);
-lean_dec(v_m_241_);
+lean_dec_ref(v_m_241_);
 v_r_244_ = lean_box(v_res_243_);
 return v_r_244_;
 }
@@ -816,7 +816,7 @@ _start:
 {
 uint8_t v_res_270_; lean_object* v_r_271_; 
 v_res_270_ = l_Std_ExtHashSet_instDecidableMem___redArg(v_inst_266_, v_inst_267_, v_m_268_, v_a_269_);
-lean_dec(v_m_268_);
+lean_dec_ref(v_m_268_);
 v_r_271_ = lean_box(v_res_270_);
 return v_r_271_;
 }
@@ -834,7 +834,7 @@ _start:
 {
 uint8_t v_res_287_; lean_object* v_r_288_; 
 v_res_287_ = l_Std_ExtHashSet_instDecidableMem(v_00_u03b1_280_, v_inst_281_, v_inst_282_, v_inst_283_, v_inst_284_, v_m_285_, v_a_286_);
-lean_dec(v_m_285_);
+lean_dec_ref(v_m_285_);
 v_r_288_ = lean_box(v_res_287_);
 return v_r_288_;
 }
@@ -869,7 +869,7 @@ _start:
 {
 lean_object* v_res_305_; 
 v_res_305_ = l_Std_ExtHashSet_size___redArg(v_m_304_);
-lean_dec(v_m_304_);
+lean_dec_ref(v_m_304_);
 return v_res_305_;
 }
 }
@@ -887,7 +887,7 @@ _start:
 {
 lean_object* v_res_319_; 
 v_res_319_ = l_Std_ExtHashSet_size(v_00_u03b1_313_, v_x_314_, v_x_315_, v_inst_316_, v_inst_317_, v_m_318_);
-lean_dec(v_m_318_);
+lean_dec_ref(v_m_318_);
 lean_dec_ref(v_x_315_);
 lean_dec_ref(v_x_314_);
 return v_res_319_;
@@ -906,7 +906,7 @@ _start:
 {
 lean_object* v_res_329_; 
 v_res_329_ = l_Std_ExtHashSet_get_x3f___redArg(v_x_325_, v_x_326_, v_m_327_, v_a_328_);
-lean_dec(v_m_327_);
+lean_dec_ref(v_m_327_);
 return v_res_329_;
 }
 }
@@ -923,7 +923,7 @@ _start:
 {
 lean_object* v_res_345_; 
 v_res_345_ = l_Std_ExtHashSet_get_x3f(v_00_u03b1_338_, v_x_339_, v_x_340_, v_inst_341_, v_inst_342_, v_m_343_, v_a_344_);
-lean_dec(v_m_343_);
+lean_dec_ref(v_m_343_);
 return v_res_345_;
 }
 }
@@ -940,7 +940,7 @@ _start:
 {
 lean_object* v_res_355_; 
 v_res_355_ = l_Std_ExtHashSet_get___redArg(v_x_351_, v_x_352_, v_m_353_, v_a_354_);
-lean_dec(v_m_353_);
+lean_dec_ref(v_m_353_);
 return v_res_355_;
 }
 }
@@ -957,7 +957,7 @@ _start:
 {
 lean_object* v_res_373_; 
 v_res_373_ = l_Std_ExtHashSet_get(v_00_u03b1_365_, v_x_366_, v_x_367_, v_inst_368_, v_inst_369_, v_m_370_, v_a_371_, v_h_372_);
-lean_dec(v_m_370_);
+lean_dec_ref(v_m_370_);
 return v_res_373_;
 }
 }
@@ -975,7 +975,7 @@ _start:
 lean_object* v_res_385_; 
 v_res_385_ = l_Std_ExtHashSet_getD___redArg(v_x_380_, v_x_381_, v_m_382_, v_a_383_, v_fallback_384_);
 lean_dec(v_fallback_384_);
-lean_dec(v_m_382_);
+lean_dec_ref(v_m_382_);
 return v_res_385_;
 }
 }
@@ -993,7 +993,7 @@ _start:
 lean_object* v_res_403_; 
 v_res_403_ = l_Std_ExtHashSet_getD(v_00_u03b1_395_, v_x_396_, v_x_397_, v_inst_398_, v_inst_399_, v_m_400_, v_a_401_, v_fallback_402_);
 lean_dec(v_fallback_402_);
-lean_dec(v_m_400_);
+lean_dec_ref(v_m_400_);
 return v_res_403_;
 }
 }
@@ -1010,7 +1010,7 @@ _start:
 {
 lean_object* v_res_415_; 
 v_res_415_ = l_Std_ExtHashSet_get_x21___redArg(v_x_410_, v_x_411_, v_inst_412_, v_m_413_, v_a_414_);
-lean_dec(v_m_413_);
+lean_dec_ref(v_m_413_);
 lean_dec(v_inst_412_);
 return v_res_415_;
 }
@@ -1028,7 +1028,7 @@ _start:
 {
 lean_object* v_res_433_; 
 v_res_433_ = l_Std_ExtHashSet_get_x21(v_00_u03b1_425_, v_x_426_, v_x_427_, v_inst_428_, v_inst_429_, v_inst_430_, v_m_431_, v_a_432_);
-lean_dec(v_m_431_);
+lean_dec_ref(v_m_431_);
 lean_dec(v_inst_430_);
 return v_res_433_;
 }
@@ -1048,7 +1048,7 @@ _start:
 {
 uint8_t v_res_439_; lean_object* v_r_440_; 
 v_res_439_ = l_Std_ExtHashSet_isEmpty___redArg(v_m_438_);
-lean_dec(v_m_438_);
+lean_dec_ref(v_m_438_);
 v_r_440_ = lean_box(v_res_439_);
 return v_r_440_;
 }
@@ -1068,7 +1068,7 @@ _start:
 {
 uint8_t v_res_456_; lean_object* v_r_457_; 
 v_res_456_ = l_Std_ExtHashSet_isEmpty(v_00_u03b1_450_, v_x_451_, v_x_452_, v_inst_453_, v_inst_454_, v_m_455_);
-lean_dec(v_m_455_);
+lean_dec_ref(v_m_455_);
 lean_dec_ref(v_x_452_);
 lean_dec_ref(v_x_451_);
 v_r_457_ = lean_box(v_res_456_);
@@ -1214,7 +1214,7 @@ else
 {
 lean_object* v___f_576_; lean_object* v___f_577_; size_t v_sz_578_; size_t v___x_579_; lean_object* v___x_580_; 
 lean_inc_ref(v_buckets_571_);
-lean_dec(v_m_u2081_567_);
+lean_dec_ref(v_m_u2081_567_);
 v___f_576_ = lean_alloc_closure((void*)(l_Std_ExtHashSet_union___redArg___lam__0), 5, 2);
 lean_closure_set(v___f_576_, 0, v_x_565_);
 lean_closure_set(v___f_576_, 1, v_x_566_);
@@ -1248,7 +1248,7 @@ else
 {
 lean_object* v___f_595_; lean_object* v___f_596_; size_t v_sz_597_; size_t v___x_598_; lean_object* v___x_599_; 
 lean_inc_ref(v_buckets_590_);
-lean_dec(v_m_u2081_586_);
+lean_dec_ref(v_m_u2081_586_);
 v___f_595_ = lean_alloc_closure((void*)(l_Std_ExtHashSet_union___redArg___lam__0), 5, 2);
 lean_closure_set(v___f_595_, 0, v_x_582_);
 lean_closure_set(v___f_595_, 1, v_x_583_);
@@ -1436,7 +1436,7 @@ _start:
 uint8_t v___x_110__boxed_695_; uint8_t v_res_696_; lean_object* v_r_697_; 
 v___x_110__boxed_695_ = lean_unbox(v___x_692_);
 v_res_696_ = l_Std_ExtHashSet_diff___redArg___lam__0(v_x_689_, v_x_690_, v_m_u2082_691_, v___x_110__boxed_695_, v_k_693_, v_x_694_);
-lean_dec(v_m_u2082_691_);
+lean_dec_ref(v_m_u2082_691_);
 v_r_697_ = lean_box(v_res_696_);
 return v_r_697_;
 }

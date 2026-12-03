@@ -1954,7 +1954,7 @@ static const lean_string_object l___private_Init_While_0__repeatM_erased___at___
 static const lean_object* l___private_Init_While_0__repeatM_erased___at___00__private_Lean_Elab_MutualInductive_0__Lean_Elab_Command_addAuxRecs_spec__1___redArg___closed__0 = (const lean_object*)&l___private_Init_While_0__repeatM_erased___at___00__private_Lean_Elab_MutualInductive_0__Lean_Elab_Command_addAuxRecs_spec__1___redArg___closed__0_value;
 static const lean_ctor_object l___private_Init_While_0__repeatM_erased___at___00__private_Lean_Elab_MutualInductive_0__Lean_Elab_Command_addAuxRecs_spec__1___redArg___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l___private_Init_While_0__repeatM_erased___at___00__private_Lean_Elab_MutualInductive_0__Lean_Elab_Command_addAuxRecs_spec__1___redArg___closed__0_value),LEAN_SCALAR_PTR_LITERAL(18, 106, 38, 217, 182, 144, 186, 220)}};
 static const lean_object* l___private_Init_While_0__repeatM_erased___at___00__private_Lean_Elab_MutualInductive_0__Lean_Elab_Command_addAuxRecs_spec__1___redArg___closed__1 = (const lean_object*)&l___private_Init_While_0__repeatM_erased___at___00__private_Lean_Elab_MutualInductive_0__Lean_Elab_Command_addAuxRecs_spec__1___redArg___closed__1_value;
-static const lean_ctor_object l___private_Init_While_0__repeatM_erased___at___00__private_Lean_Elab_MutualInductive_0__Lean_Elab_Command_addAuxRecs_spec__1___redArg___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(7) << 1) | 1))}};
+static const lean_ctor_object l___private_Init_While_0__repeatM_erased___at___00__private_Lean_Elab_MutualInductive_0__Lean_Elab_Command_addAuxRecs_spec__1___redArg___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(6) << 1) | 1))}};
 static const lean_object* l___private_Init_While_0__repeatM_erased___at___00__private_Lean_Elab_MutualInductive_0__Lean_Elab_Command_addAuxRecs_spec__1___redArg___closed__2 = (const lean_object*)&l___private_Init_While_0__repeatM_erased___at___00__private_Lean_Elab_MutualInductive_0__Lean_Elab_Command_addAuxRecs_spec__1___redArg___closed__2_value;
 LEAN_EXPORT lean_object* l___private_Init_While_0__repeatM_erased___at___00__private_Lean_Elab_MutualInductive_0__Lean_Elab_Command_addAuxRecs_spec__1___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_While_0__repeatM_erased___at___00__private_Lean_Elab_MutualInductive_0__Lean_Elab_Command_addAuxRecs_spec__1___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -37105,7 +37105,7 @@ if (v___x_13578_ == 0)
 {
 lean_object* v_ref_13579_; uint8_t v___x_13580_; lean_object* v___x_13581_; lean_object* v___x_13582_; 
 v_ref_13579_ = lean_ctor_get(v___y_13544_, 2);
-v___x_13580_ = 7;
+v___x_13580_ = 6;
 v___x_13581_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00__private_Lean_Elab_MutualInductive_0__Lean_Elab_Command_addAuxRecs_spec__1___redArg___closed__2));
 v___x_13582_ = l_Lean_Environment_addConstAsync(v_env_13575_, v___x_13573_, v___x_13580_, v___x_13581_, v___x_13570_, v___x_13570_);
 if (lean_obj_tag(v___x_13582_) == 0)
@@ -41457,7 +41457,7 @@ lean_object* v_a_15353_; lean_object* v___x_15354_; lean_object* v___x_15355_;
 v_a_15353_ = lean_ctor_get(v___x_15352_, 0);
 lean_inc(v_a_15353_);
 lean_dec_ref_known(v___x_15352_, 1);
-v___x_15354_ = lean_alloc_ctor(6, 3, 1);
+v___x_15354_ = lean_alloc_ctor(5, 3, 1);
 lean_ctor_set(v___x_15354_, 0, v_levelParams_15336_);
 lean_ctor_set(v___x_15354_, 1, v___x_15350_);
 lean_ctor_set(v___x_15354_, 2, v_a_15353_);
@@ -43100,7 +43100,7 @@ v_a_16167_ = lean_ctor_get(v___x_16166_, 0);
 lean_inc_n(v_a_16167_, 2);
 lean_dec_ref_known(v___x_16166_, 1);
 lean_inc(v_levelParams_16158_);
-v___x_16168_ = lean_alloc_ctor(6, 3, 1);
+v___x_16168_ = lean_alloc_ctor(5, 3, 1);
 lean_ctor_set(v___x_16168_, 0, v_levelParams_16158_);
 lean_ctor_set(v___x_16168_, 1, v_numParams_16160_);
 lean_ctor_set(v___x_16168_, 2, v_a_16167_);
