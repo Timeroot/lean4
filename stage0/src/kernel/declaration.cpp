@@ -78,22 +78,25 @@ recursor_rule::recursor_rule(name const & cnstr, size_t nfields, expr const & rh
 }
 
 extern "C" object * lean_mk_inductive_val(object * n, object * lparams, object * type, object * nparams, object * nindices,
-                                          object * all, object * cnstrs, object * nnested, uint8 rec, uint8 unsafe, uint8 is_refl);
+                                          object * all, object * cnstrs, object * nnested, uint8 rec, uint8 unsafe, uint8 is_refl,
+                                          uint8 not_structure);
 extern "C" uint8 lean_inductive_val_is_rec(object * v);
 extern "C" uint8 lean_inductive_val_is_unsafe(object * v);
 extern "C" uint8 lean_inductive_val_is_reflexive(object * v);
+extern "C" uint8 lean_inductive_val_not_structure(object * v);
 
 inductive_val::inductive_val(name const & n, names const & lparams, expr const & type, size_t nparams,
                              size_t nindices, names const & all, names const & cnstrs, size_t nnested,
-                             bool rec, bool unsafe, bool is_refl):
+                             bool rec, bool unsafe, bool is_refl, bool not_structure):
     object_ref(lean_mk_inductive_val(n.to_obj_arg(), lparams.to_obj_arg(), type.to_obj_arg(), nat(nparams).to_obj_arg(),
                                      nat(nindices).to_obj_arg(), all.to_obj_arg(), cnstrs.to_obj_arg(),
-                                     nat(nnested).to_obj_arg(), rec, unsafe, is_refl)) {
+                                     nat(nnested).to_obj_arg(), rec, unsafe, is_refl, not_structure)) {
 }
 
 bool inductive_val::is_rec() const { return lean_inductive_val_is_rec(to_obj_arg()); }
 bool inductive_val::is_unsafe() const { return lean_inductive_val_is_unsafe(to_obj_arg()); }
 bool inductive_val::is_reflexive() const { return lean_inductive_val_is_reflexive(to_obj_arg()); }
+bool inductive_val::not_structure() const { return lean_inductive_val_not_structure(to_obj_arg()); }
 
 extern "C" object * lean_mk_constructor_val(object * n, object * lparams, object * type, object * induct,
                                             object * cidx, object * nparams, object * nfields, uint8 unsafe);
@@ -144,6 +147,7 @@ bool declaration::is_unsafe() const {
     case declaration_kind::Inductive:        return inductive_decl(*this).is_unsafe();
     case declaration_kind::Quot:             return false;
     case declaration_kind::MutualDefinition: return true;
+    case declaration_kind::ModeledInductive: return modeled_inductive_decl(*this).is_unsafe();
     }
     lean_unreachable();
 }
@@ -192,6 +196,18 @@ declaration mk_inductive_decl(names const & lparams, nat const & nparams, induct
 }
 
 bool inductive_decl::is_unsafe() const { return lean_is_unsafe_inductive_decl(to_obj_arg()); }
+
+extern "C" uint8 lean_modeled_inductive_decl_is_reflexive(object * d);
+extern "C" uint8 lean_modeled_inductive_decl_is_unsafe(object * d);
+extern "C" uint8 lean_inductive_type_model_not_structure(object * m);
+bool inductive_type_model::not_structure() const { return lean_inductive_type_model_not_structure(to_obj_arg()); }
+
+bool modeled_inductive_decl::is_reflexive() const {
+    return lean_modeled_inductive_decl_is_reflexive(cnstr_get_ref(raw(), 0).to_obj_arg());
+}
+bool modeled_inductive_decl::is_unsafe() const {
+    return lean_modeled_inductive_decl_is_unsafe(cnstr_get_ref(raw(), 0).to_obj_arg());
+}
 
 // =======================================
 // Constant info

@@ -158,4 +158,6 @@ optional<expr> inductive_is_stuck(environment const & env, expr const & e, WHNF 
 
 void initialize_inductive();
 void finalize_inductive();
+void initialize_modeled_inductive();
+void finalize_modeled_inductive();
 }

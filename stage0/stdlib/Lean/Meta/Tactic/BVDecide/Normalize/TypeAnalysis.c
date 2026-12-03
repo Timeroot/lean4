@@ -3284,8 +3284,8 @@ goto v___jp_907_;
 else
 {
 lean_object* v___x_1005_; 
-lean_dec(v_pre_953_);
 lean_dec_ref_known(v_declName_952_, 2);
+lean_dec(v_pre_953_);
 lean_dec_ref_known(v_binderType_946_, 2);
 lean_dec_ref(v_body_947_);
 lean_del_object(v___x_941_);
@@ -3298,8 +3298,8 @@ goto v___jp_907_;
 else
 {
 lean_object* v___x_1006_; 
-lean_dec_ref_known(v_binderType_946_, 2);
 lean_dec(v_declName_952_);
+lean_dec_ref_known(v_binderType_946_, 2);
 lean_dec_ref(v_body_947_);
 lean_del_object(v___x_941_);
 v___x_1006_ = l_WellFounded_opaqueFix_u2083___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_TypeAnalysis_0__Lean_Meta_Tactic_BVDecide_Normalize_isSupportedMatch_trySimpleEnum_spec__1___redArg___lam__0(v_snd_929_, v___x_951_, v___y_897_, v___y_898_, v___y_899_, v___y_900_);

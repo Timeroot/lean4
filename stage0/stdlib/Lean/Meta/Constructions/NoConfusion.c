@@ -11509,8 +11509,8 @@ goto v___jp_4578_;
 }
 else
 {
-lean_dec(v_tail_4577_);
 lean_dec_ref_known(v___x_4576_, 2);
+lean_dec(v_tail_4577_);
 lean_del_object(v___x_4573_);
 lean_dec(v_levelParams_4571_);
 lean_dec(v___x_4568_);
@@ -12061,8 +12061,8 @@ else
 {
 lean_object* v_a_4719_; lean_object* v___x_4721_; uint8_t v_isShared_4722_; uint8_t v_isSharedCheck_4726_; 
 lean_dec_ref(v___x_4583_);
-lean_dec_ref_known(v___x_4576_, 2);
 lean_dec(v_tail_4577_);
+lean_dec_ref_known(v___x_4576_, 2);
 lean_del_object(v___x_4573_);
 lean_dec(v_levelParams_4571_);
 lean_dec(v___x_4568_);

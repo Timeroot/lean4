@@ -4674,8 +4674,8 @@ v___x_1458_ = lean_obj_once(&l___private_Lean_Elab_ConfigEval_DeriveEvalTerm_0__
 v___x_1459_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_1459_, 0, v___x_1457_);
 lean_ctor_set(v___x_1459_, 1, v___x_1458_);
-v___x_1460_ = l_Lean_throwError___at___00Lean_throwErrorAt___at___00Lean_throwUnknownIdentifierAt___at___00Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstVal___at___00Lean_mkConstWithLevelParams___at___00Lean_Elab_addConstInfo___at___00__private_Lean_Elab_ConfigEval_DeriveEvalTerm_0__Lean_Elab_ConfigEval_EvalTerm_resolveAtomicNameForConstNamespace_spec__1_spec__1_spec__2_spec__3_spec__6_spec__8_spec__10_spec__12___redArg(v___x_1459_, v___y_1453_, v___y_1451_, v___y_1452_, v___y_1450_, v___y_1448_, v___y_1449_);
-lean_dec_ref(v___y_1448_);
+v___x_1460_ = l_Lean_throwError___at___00Lean_throwErrorAt___at___00Lean_throwUnknownIdentifierAt___at___00Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstVal___at___00Lean_mkConstWithLevelParams___at___00Lean_Elab_addConstInfo___at___00__private_Lean_Elab_ConfigEval_DeriveEvalTerm_0__Lean_Elab_ConfigEval_EvalTerm_resolveAtomicNameForConstNamespace_spec__1_spec__1_spec__2_spec__3_spec__6_spec__8_spec__10_spec__12___redArg(v___x_1459_, v___y_1453_, v___y_1451_, v___y_1448_, v___y_1450_, v___y_1449_, v___y_1452_);
+lean_dec_ref(v___y_1449_);
 v_a_1461_ = lean_ctor_get(v___x_1460_, 0);
 v_isSharedCheck_1468_ = !lean_is_exclusive(v___x_1460_);
 if (v_isSharedCheck_1468_ == 0)
@@ -4748,11 +4748,11 @@ else
 {
 lean_dec_ref(v_val_1446_);
 lean_del_object(v___x_1444_);
-v___y_1448_ = v___y_1478_;
-v___y_1449_ = v___y_1479_;
+v___y_1448_ = v___y_1476_;
+v___y_1449_ = v___y_1478_;
 v___y_1450_ = v___y_1477_;
 v___y_1451_ = v___y_1475_;
-v___y_1452_ = v___y_1476_;
+v___y_1452_ = v___y_1479_;
 v___y_1453_ = v___y_1474_;
 goto v___jp_1447_;
 }
@@ -4761,11 +4761,11 @@ else
 {
 lean_dec_ref(v_val_1446_);
 lean_del_object(v___x_1444_);
-v___y_1448_ = v___y_1478_;
-v___y_1449_ = v___y_1479_;
+v___y_1448_ = v___y_1476_;
+v___y_1449_ = v___y_1478_;
 v___y_1450_ = v___y_1477_;
 v___y_1451_ = v___y_1475_;
-v___y_1452_ = v___y_1476_;
+v___y_1452_ = v___y_1479_;
 v___y_1453_ = v___y_1474_;
 goto v___jp_1447_;
 }

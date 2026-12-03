@@ -14502,8 +14502,8 @@ return v___x_5021_;
 }
 else
 {
-lean_dec_ref(v_arg_4930_);
 lean_dec_ref_known(v_fn_4929_, 2);
+lean_dec_ref(v_arg_4930_);
 goto v___jp_4926_;
 }
 }
