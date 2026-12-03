@@ -2257,7 +2257,7 @@ v___jp_407_:
 {
 lean_object* v___x_411_; lean_object* v___x_412_; 
 lean_inc(v___y_410_);
-v___x_411_ = l_Std_DHashMap_Internal_Raw_u2080_insert___redArg(v___x_405_, v___x_406_, v___y_409_, v___y_408_, v___y_410_);
+v___x_411_ = l_Std_DHashMap_Internal_Raw_u2080_insert___redArg(v___x_405_, v___x_406_, v___y_408_, v___y_409_, v___y_410_);
 v___x_412_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_412_, 0, v___y_410_);
 lean_ctor_set(v___x_412_, 1, v___x_411_);
@@ -2307,8 +2307,8 @@ v___x_424_ = 65535;
 v___x_425_ = lean_uint16_dec_eq(v___x_423_, v___x_424_);
 if (v___x_425_ == 0)
 {
-v___y_408_ = v_cacheKey_416_;
-v___y_409_ = v_snd_422_;
+v___y_408_ = v_snd_422_;
+v___y_409_ = v_cacheKey_416_;
 v___y_410_ = v_fst_421_;
 goto v___jp_407_;
 }
@@ -2317,8 +2317,8 @@ else
 lean_object* v___x_426_; 
 lean_dec(v_fst_421_);
 v___x_426_ = lean_box(0);
-v___y_408_ = v_cacheKey_416_;
-v___y_409_ = v_snd_422_;
+v___y_408_ = v_snd_422_;
+v___y_409_ = v_cacheKey_416_;
 v___y_410_ = v___x_426_;
 goto v___jp_407_;
 }

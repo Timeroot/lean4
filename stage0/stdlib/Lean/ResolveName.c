@@ -6803,8 +6803,8 @@ if (v___x_2575_ == 0)
 {
 lean_object* v___x_2576_; 
 lean_dec_ref(v_toMonadRef_2569_);
-lean_dec(v_toBind_2567_);
 lean_dec_ref_known(v_stx_2564_, 4);
+lean_dec(v_toBind_2567_);
 lean_dec(v_k_2565_);
 v___x_2576_ = lean_apply_2(v_toPure_2568_, lean_box(0), v_pre_2574_);
 return v___x_2576_;
