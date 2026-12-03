@@ -31,12 +31,6 @@ def Lean.ReducibilityHints.toJson : ReducibilityHints → Json
   | .abbrev => "abbrev"
   | .regular n => .mkObj [("regular", n.toNat)]
 
-def Lean.QuotKind.toJson : QuotKind → Json
-  | type => "type"
-  | ctor => "ctor"
-  | lift => "lift"
-  | ind => "ind"
-
 def Lean.DefinitionSafety.toJson : DefinitionSafety → Json
   | «unsafe» => "unsafe"
   | safe => "safe"
@@ -306,21 +300,6 @@ public partial def dumpConstant (c : Name) : M Unit := do
         ("all", ← dumpNames val.all)
       ])
     ]
-  | .quotInfo _ =>
-    -- Always dump full Quot package in the sensible order
-    dumpConstant ``Eq
-    for c in [`Quot, ``Quot.mk, ``Quot.lift, ``Quot.ind] do
-      let some (.quotInfo val) := (← read).env.find? c
-        | if (← get).ignoreMissing then return else panic! s!"Constant {c} not found in environment."
-      modify fun st => { st with visitedConstants := st.visitedConstants.insert c }
-      dumpObj [
-        ("quot", .mkObj [
-          ("name", ← dumpName val.name),
-          ("levelParams", ← dumpUparams val.levelParams),
-          ("type", ← dumpExpr val.type),
-          ("kind", val.kind.toJson)
-        ])
-      ]
   | .inductInfo baseIndVal => do
     let mut indVals := #[]
     let mut ctorVals := #[]

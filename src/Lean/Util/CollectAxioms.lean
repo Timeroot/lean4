@@ -60,7 +60,6 @@ partial def collect
   | some (.defnInfo v)   => collectExpr v.type *> collectExpr v.value
   | some (.thmInfo v)    => collectExpr v.type *> collectExpr v.value
   | some (.opaqueInfo v) => collectExpr v.type *> collectExpr v.value
-  | some (.quotInfo _)   => pure ()
   | some (.ctorInfo v)   => collectExpr v.type *> collect extFind? v.induct
   | some (.recInfo v)    => collectExpr v.type *> v.all.forM (collect extFind?)
   | some (.inductInfo v) => do

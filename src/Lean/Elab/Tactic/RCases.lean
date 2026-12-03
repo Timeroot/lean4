@@ -308,7 +308,6 @@ partial def rcasesCore (g : MVarId) (fs : FVarSubst) (clears : Array FVarId) (e 
     let failK {α} _ : TermElabM α :=
       throwError "Tactic `rcases` failed: `{e} : {type}` is not an inductive datatype"
     let (r, subgoals) ← matchConst type.getAppFn failK fun
-      | ConstantInfo.quotInfo { kind := .type, .. }, _
       | ConstantInfo.inductInfo { name := ``Quot, .. }, _ => do
         let pat := pat.asAlts.headD default
         let (explicit, pat₁) := pat.asTuple

@@ -721,6 +721,7 @@ alternatives.
   "deprecated_syntax " >> ident >> optional (ppSpace >> strLit) >>
     optional (" (" >> nonReservedSymbol "since" >> " := " >> strLit >> ")") >>
     optional Term.matchAlts
+/-- An internal bootstrapping command that declares `Quot` as a modeled inductive type from `Quot.Model`. -/
 @[builtin_command_parser] def «init_quot»    := leading_parser
   "init_quot"
 /-- An internal bootstrapping command that declares the interval `Lean.Interval` (see `init_quot`). -/

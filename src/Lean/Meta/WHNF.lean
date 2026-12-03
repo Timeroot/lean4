@@ -306,31 +306,6 @@ def reduceRec (recVal : RecursorVal) (recLvls : List Level) (recArgs : Array Exp
     failK ()
 
 -- ===========================
-/-! # Helper functions for reducing Quot.lift and Quot.ind -/
--- ===========================
-
-/-- Auxiliary function for reducing `Quot.lift` and `Quot.ind` applications. -/
-private def reduceQuotRec (recVal  : QuotVal) (recArgs : Array Expr) (failK : Unit → MetaM α) (successK : Expr → MetaM α) : MetaM α :=
-  let process (majorPos argPos : Nat) : MetaM α :=
-    if h : majorPos < recArgs.size then do
-      let major := recArgs[majorPos]
-      let major ← whnf major
-      match major with
-      | Expr.app (Expr.app (Expr.app (Expr.const majorFn _) _) _) majorArg => do
-        let some (ConstantInfo.quotInfo { kind := QuotKind.ctor, .. }) := (← getEnv).find? majorFn | failK ()
-        let f := recArgs[argPos]!
-        let r := mkApp f majorArg
-        let recArity := majorPos + 1
-        successK <| mkAppRange r recArity recArgs.size recArgs
-      | _ => failK ()
-    else
-      failK ()
-  match recVal.kind with
-  | QuotKind.lift => process 5 3
-  | QuotKind.ind  => process 4 3
-  | _             => failK ()
-
--- ===========================
 /-! # Helper function for extracting "stuck term" -/
 -- ===========================
 
@@ -347,19 +322,6 @@ mutual
         getStuckMVar? major
       else
         return none
-
-  private partial def isQuotRecStuck? (recVal : QuotVal) (recArgs : Array Expr) : MetaM (Option MVarId) :=
-    let process? (majorPos : Nat) : MetaM (Option MVarId) :=
-      if h : majorPos < recArgs.size then do
-        let major := recArgs[majorPos]
-        let major ← whnf major
-        getStuckMVar? major
-      else
-        return none
-    match recVal.kind with
-    | QuotKind.lift => process? 5
-    | QuotKind.ind  => process? 4
-    | _             => return none
 
   /-- Return `some (Expr.mvar mvarId)` if metavariable `mvarId` is blocking reduction. -/
   partial def getStuckMVar? (e : Expr) : MetaM (Option MVarId) := do
@@ -382,7 +344,6 @@ mutual
       | .const fName _ =>
         match (← getEnv).find? fName with
         | some <| .recInfo recVal  => isRecStuck? recVal e.getAppArgs
-        | some <| .quotInfo recVal => isQuotRecStuck? recVal e.getAppArgs
         | _  =>
           unless e.hasExprMVar do return none
           let args := e.getAppArgs
@@ -715,7 +676,6 @@ where
             let some cinfo := (← getEnv).find? cname | return e
             match cinfo with
             | .recInfo rec    => reduceRec rec lvls e.getAppArgs (fun _ => return e) (fun e => do recordUnfold cinfo.name; go e)
-            | .quotInfo rec   => reduceQuotRec rec e.getAppArgs (fun _ => return e) (fun e => do recordUnfold cinfo.name; go e)
             | c@(.defnInfo _) => do
               if (← isAuxDef c.name) then
                 recordUnfold c.name
@@ -1066,7 +1026,6 @@ def reduceRecMatcher? (e : Expr) : MetaM (Option Expr) := do
       let some cinfo := (← getEnv).find? cname | return none
       match cinfo with
       | .recInfo «rec»  => reduceRec «rec» lvls e.getAppArgs (fun _ => pure none) (fun e => do recordUnfold cinfo.name; pure (some e))
-      | .quotInfo «rec» => reduceQuotRec «rec» e.getAppArgs (fun _ => pure none) (fun e => do recordUnfold cinfo.name; pure (some e))
       | c@(.defnInfo _) =>
         if (← isAuxDef c.name) then
           deltaBetaDefinition c lvls e.getAppRevArgs (fun _ => pure none) (fun e => do recordUnfold c.name; pure (some e))

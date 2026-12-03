@@ -333,25 +333,6 @@ def parseOpaqueInfo (data : Std.TreeMap.Raw String Json) : M Unit := do
 
   addConst name <| .opaqueInfo { name, levelParams, type, value, all, isUnsafe }
 
-def parseQuotInfo (data : Std.TreeMap.Raw String Json) : M Unit := do
-  let some (.num (nameIdx : Nat)) := data["name"]? | fail s!"quotInfo invalid"
-  let some (.arr levelParamsIdxs) := data["levelParams"]? | fail s!"quotInfo invalid"
-  let some (.num (typeIdx : Nat)) := data["type"]? | fail s!"quotInfo invalid"
-  let some (.str kindStr) := data["kind"]? | fail s!"quotInfo invalid"
-
-  let name ← getName nameIdx
-  let levelParams ← getNameList levelParamsIdxs
-  let type ← getExpr typeIdx
-  let kind ←
-    match kindStr with
-    | "type" => pure .type
-    | "ctor" => pure .ctor
-    | "lift" => pure .lift
-    | "ind" => pure .ind
-    | _ => fail s!"unknown quot kind: {kindStr}"
-
-  addConst name <| .quotInfo { name, levelParams, type, kind }
-
 def parseInductInfo (json : Json) : M Unit := do
   let .obj data := json | fail "inductInfo invalid: Expected JSON object"
   let some (.num (nameIdx : Nat)) := data["name"]? | fail s!"inductInfo invalid"
@@ -497,7 +478,6 @@ def parseItem (line : String) : M Unit := do
   | [("def", .obj data)] => parseDefnInfo data
   | [("thm", .obj data)] => parseThmInfo data
   | [("opaque", .obj data)] => parseOpaqueInfo data
-  | [("quot", .obj data)] => parseQuotInfo data
   | [("inductive", .obj data)] => parseInductive data
   | _ => fail s!"Unknown export object with keys {obj.keys}"
 
