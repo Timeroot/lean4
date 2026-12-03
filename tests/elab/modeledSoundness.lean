@@ -74,6 +74,26 @@ run_meta do
     recursorModels := [{ value := lam `x unit nat, rules := [mkApp2 (mkConst ``Eq.refl [2]) (mkSort 1) nat] },
                        { value := lam `x nat (mkNatLit 0), rules := [] }] }
 
+/-
+Two rules for one constructor, each proved by the model: `D.f n D.d` would reduce to `n` and to
+`Nat.add 0 n`, which are not definitionally equal.
+-/
+/-- error: (kernel) 'D.f' has more than one rule for 'D.d' -/
+#guard_msgs in
+run_meta do
+  let zeroAdd := mkApp2 (mkConst ``Nat.add) (mkRawNatLit 0) (.bvar 0)
+  let f := rec `D.f [] (pi `n nat (pi `x (mkConst `D) nat))
+    [{ ctor := `D.d, nfields := 0, rhs := lam `n nat (.bvar 0) },
+     { ctor := `D.d, nfields := 0, rhs := lam `n nat zeroAdd }]
+  let pfs := [lam `n nat (mkApp2 (mkConst ``Eq.refl [1]) nat (.bvar 0)),
+    lam `n nat (mkApp4 (mkConst ``Eq.symm [1]) nat zeroAdd (.bvar 0) (mkApp (mkConst ``Nat.zero_add) (.bvar 0)))]
+  addDecl <| .modeledInductDecl {
+    levelParams := [], numParams := 0
+    types := [{ name := `D, type := mkSort 1, ctors := [{ name := `D.d, type := mkConst `D }, { name := `D.e, type := mkConst `D }] }]
+    recursors := [{ f with numMinors := 1 }]
+    typeModels := [{ type := mkConst ``Bool, ctors := [mkConst ``Bool.true, mkConst ``Bool.false] }]
+    recursorModels := [{ value := lam `n nat (lam `x (mkConst ``Bool) (.bvar 1)), rules := pfs }] }
+
 /- A constant whose model uses an axiom reports it, though its type mentions nothing declared. -/
 run_meta do
   let p := mkApp2 (mkConst ``Or) (.bvar 0) (mkApp (mkConst ``Not) (.bvar 0))
