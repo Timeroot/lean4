@@ -178,19 +178,6 @@ abbrev Eq.ndrecOn.{u1, u2} {α : Sort u2} {a : α} {motive : α → Sort u1} {b 
 
 /-! # definitions  -/
 
-/--
-If and only if, or logical bi-implication. `a ↔ b` means that `a` implies `b` and vice versa.
-By `propext`, this implies that `a` and `b` are equal and hence any expression involving `a`
-is equivalent to the corresponding expression with `b` instead.
--/
-structure Iff (a b : Prop) : Prop where
-  /-- If `a → b` and `b → a` then `a` and `b` are equivalent. -/
-  intro ::
-  /-- Modus ponens for if and only if. If `a ↔ b` and `a`, then `b`. -/
-  mp : a → b
-  /-- Modus ponens for if and only if, reversed. If `a ↔ b` and `b`, then `a`. -/
-  mpr : b → a
-
 @[inherit_doc] infix:20 " <-> " => Iff
 @[inherit_doc] infix:20 " ↔ "   => Iff
 
@@ -1651,19 +1638,6 @@ theorem trans {a b c : α} (hab : a ≈ b) (hbc : b ≈ c) : a ≈ c :=
 
 end Setoid
 
-
-/-! # Propositional extensionality -/
-
-/--
-The [axiom](lean-manual://section/axioms) of **propositional extensionality**. It asserts that if
-propositions `a` and `b` are logically equivalent (that is, if `a` can be proved from `b` and vice
-versa), then `a` and `b` are *equal*, meaning `a` can be replaced with `b` in all contexts.
-
-The standard logical connectives provably respect propositional extensionality. However, an axiom is
-needed for higher order expressions like `P a` where `P : Prop → Prop` is unknown, as well as for
-equality. Propositional extensionality is intuitionistically valid.
--/
-axiom propext {a b : Prop} : (a ↔ b) → a = b
 
 theorem Eq.propIntro {a b : Prop} (h₁ : a → b) (h₂ : b → a) : a = b :=
   propext <| Iff.intro h₁ h₂
