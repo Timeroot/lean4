@@ -229,6 +229,30 @@ model
 
 example (t : Tr) : Tr.elim (motive := fun _ => True) trivial t = trivial := rfl
 
+-- with no projections and no eta, a type with one constructor is not a structure: `Sq.mk` is not
+-- injective
+modeled_inductive Sq (α : Sort u) : Sort u where
+  | mk (a : α) : Sq α
+  recursor lift {β : Sort v} (f : α → β) (h : ∀ a b, f a = f b) (q : Sq α) : β
+    | mk a => f a
+  recursor sound (_ : PUnit.{1}) : ∀ a b : α, Sq.mk a = Sq.mk b
+model
+  Sq := fun α => Quot fun (_ _ : α) => True
+  mk := Quot.mk _
+  lift := fun f h => Quot.lift f fun a b _ => h a b
+  sound := fun _ _ _ => Quot.sound trivial
+  rule lift mk := fun _ _ _ => rfl
+
+/--
+error: Invalid projection: Projections extract constructor fields for one-constructor inductive types. The expression
+  q
+has type `Sq Nat` which is not a one-constructor inductive type.
+-/
+#guard_msgs in
+example (q : Sq Nat) : Nat := q.1
+
+example : Sq.mk 1 = Sq.mk 2 := Sq.sound () _ _
+
 -- the parameters are implicit in the constructors unless a binder such as `(α)` says otherwise
 modeled_inductive Two (α : Type) : Type where
   | a (α) : Two α
