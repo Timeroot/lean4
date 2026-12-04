@@ -224,6 +224,16 @@ builtin_initialize addBuiltinUnusedVariablesIgnoreFn (fun _ stack _ =>
     [``Lean.Parser.Command.opaque, ``Lean.Parser.Command.axiom].any (stx.isOfKind ·)))
 
 /--
+* `modeled_inductive Foo (unused : Nat) : Type where …`
+* `recursor foo (unused : Foo) : Nat` and `type Bar (unused : Nat) : Type` in a `modeled_inductive`
+-/
+builtin_initialize addBuiltinUnusedVariablesIgnoreFn (fun _ stack _ =>
+  stack.matches [`null, none, `null, ``Lean.Parser.Command.declSig, none] &&
+  (stack[4]? |>.any fun (stx, _) =>
+    [``Lean.Parser.Command.modeled_inductive, ``Lean.Parser.Command.modeledRecursor,
+      ``Lean.Parser.Command.modeledType].any (stx.isOfKind ·)))
+
+/--
 Definition with foreign definition
 * `@[extern "bla"] def foo (unused : Nat) : Nat := ...`
 * `@[implemented_by bla] def foo (unused : Nat) : Nat := ...`
