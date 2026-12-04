@@ -327,7 +327,7 @@ are in its namespace. A constructor or recursor may mention those declared befor
 
 The model gives a term for each declared constant, a proof `rule r c` of each rule, and for a type
 with one constructor its projections `proj c x`, their computation proofs `proj_eq c x`, and `eta`,
-as `Lean.InductiveTypeModel` describes. Each is elaborated against the type it must have once the
+as `Lean.InductiveTypeModel` describes. Without any of them, such a type is not a structure. Each is elaborated against the type it must have once the
 declared constants are replaced by their terms.
 -/
 @[builtin_doc] def «modeled_inductive» := leading_parser
