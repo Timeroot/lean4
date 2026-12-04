@@ -267,6 +267,22 @@ model
 /-- info: @Two.b : {α : Type} → Two α -/
 #guard_msgs in #check @Two.b
 
+-- binders that only name a premise are not unused variables
+set_option linter.unusedVariables true in
+modeled_inductive Iv' : Type where
+  | zero : Iv'
+  | one : Iv'
+  recursor lift {α : Sort u} (a b : α) (h : a = b) (i : Iv') : α
+    | zero => a
+    | one => b
+model
+  Iv' := IvModel.I
+  zero := IvModel.zero
+  one := IvModel.one
+  lift := IvModel.lift
+  rule lift zero := fun _ _ _ => rfl
+  rule lift one := fun _ _ h => h
+
 /-! ## Refused declarations -/
 
 /-- error: the model has no term for `Iv₁.seg` -/
