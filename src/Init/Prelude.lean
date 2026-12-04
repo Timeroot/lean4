@@ -437,7 +437,7 @@ theorem congrFun' {α : Sort u} {β : Sort v} {f g : α → β} (h : Eq f g) (a 
 
 /-!
 The interval `Lean.Interval`, with points `zero` and `one`, a path `seg` between them, and `lift`,
-which maps it along an equality. `init_interval` declares it from the model below, in which both
+which maps it along an equality. It is declared from the model below, in which both
 points are `PUnit.unit`. A map of the interval into a function space proves function
 extensionality with no axiom.
 -/
@@ -455,7 +455,22 @@ theorem lift_one {α : Sort u} (a b : α) (h : Eq a b) : Eq (lift a b h one) b :
 theorem seg (_ : PUnit.{1}) : Eq zero one := rfl
 end Lean.Interval.Model
 
-init_interval
+set_option linter.unusedVariables false in
+modeled_inductive Lean.Interval : Type where
+  | zero : Lean.Interval
+  | one : Lean.Interval
+  recursor lift {α : Sort u} (a b : α) (h : Eq a b) (i : Lean.Interval) : α
+    | zero => a
+    | one => b
+  recursor seg (x : PUnit.{1}) : Eq Lean.Interval.zero Lean.Interval.one
+model
+  Lean.Interval := Lean.Interval.Model.I
+  zero := Lean.Interval.Model.zero
+  one := Lean.Interval.Model.one
+  lift := @Lean.Interval.Model.lift
+  seg := Lean.Interval.Model.seg
+  rule lift zero := @Lean.Interval.Model.lift_zero
+  rule lift one := @Lean.Interval.Model.lift_one
 
 /--
 **Function extensionality.** If two functions return equal results for all possible arguments, then
@@ -789,7 +804,7 @@ axiom propext {a b : Prop} : Iff a b → Eq a b
 /-! # Quotients -/
 
 /-!
-The model from which `init_quot` declares `Quot r`: the elements of `α` that `canon r` picks, by
+The model from which `Quot r` is declared: the elements of `α` that `canon r` picks, by
 `Classical.choice`, as the representatives of their classes under the equivalence `r` generates. By
 `propext` and `funext`, the members of a class have the same representative, which proves
 `Quot.sound`.
@@ -870,23 +885,25 @@ theorem sound {α : Sort u} {r : α → α → Prop} (_ : PUnit.{1}) {a b : α} 
 end Quot.Model
 
 /-!
-Declares, from the model above, `Quot` as an inductive type with the constructor `Quot.mk` that is
-not a structure, and the recursors `Quot.lift`, `Quot.ind` and `Quot.soundCore`:
-```
-inductive Quot {α : Sort u} (r : α → α → Prop) : Sort u
-  | mk (a : α) : Quot r
-
-Quot.lift {α : Sort u} {r : α → α → Prop} {β : Sort v} (f : α → β) :
-  (∀ a b : α, r a b → Eq (f a) (f b)) → Quot r → β
-
-Quot.ind {α : Sort u} {r : α → α → Prop} {β : Quot r → Prop} :
-  (∀ a : α, β (Quot.mk r a)) → ∀ q : Quot r, β q
-
-Quot.soundCore {α : Sort u} {r : α → α → Prop} :
-  PUnit → ∀ {a b : α}, r a b → Eq (Quot.mk r a) (Quot.mk r b)
-```
+`Quot`, declared from the model above. Its model has no projections, so it is not a structure and
+`Quot.mk` is not injective.
 -/
-init_quot
+set_option linter.unusedVariables false in
+modeled_inductive Quot {α : Sort u} (r : α → α → Prop) : Sort u where
+  | mk (r) (a : α) : Quot r
+  recursor lift {β : Sort v} (f : α → β) (h : (a b : α) → r a b → Eq (f a) (f b)) (q : Quot r) : β
+    | mk a => f a
+  recursor ind {β : Quot r → Prop} (mk : (a : α) → β (Quot.mk r a)) (q : Quot r) : β q
+    | mk a => mk a
+  recursor soundCore (x : PUnit.{1}) : {a b : α} → (h : r a b) → Eq (Quot.mk r a) (Quot.mk r b)
+model
+  Quot := @Quot.Model.Q
+  mk := @Quot.Model.mk
+  lift := @Quot.Model.lift
+  ind := @Quot.Model.ind
+  soundCore := @Quot.Model.sound
+  rule lift mk := @Quot.Model.lift_mk
+  rule ind mk := @Quot.Model.ind_mk
 
 /--
 Low-level quotient types. Quotient types coarsen the propositional equality for a type `α`, so that

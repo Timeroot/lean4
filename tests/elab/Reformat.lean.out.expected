@@ -123,8 +123,6 @@ opaque Quot.lift {α : Sort u} {r : α → α → Prop} {β : Sort v} (f : α �
 opaque Quot.ind {α : Sort u} {r : α → α → Prop} {β : Quot r → Prop} :
   (∀ a : α, β (Quot.mk r a)) → ∀ q : Quot r, β q
 -/
-init_quot
-
 inductive HEq : {α : Sort u} → α → {β : Sort u} → β → Prop
   | refl (a : α) : HEq a a
 
