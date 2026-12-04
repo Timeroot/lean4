@@ -20,30 +20,12 @@ def checkExport (args : List String) (silent : Bool) : IO UInt32 := do
     let exportEnv ← LeanExport.parseStream (.ofHandle handle)
     let env ← Lean.mkEmptyEnvironment
     let mut kernelEnv := env.toKernelEnv
-    let origConstMap := exportEnv.constMap
-    -- Lean's kernel interprets just the addition of a built-in `Quot` as adding all of these so
-    -- adding them multiple times leads to errors.
-    let quotTargets := [`Quot.mk, `Quot.lift, `Quot.ind]
-    let kernelConstMap := if origConstMap[`Quot]? matches some (.quotInfo _) then
-      quotTargets.foldl (init := origConstMap) (·.erase ·) else origConstMap
     try
-      kernelEnv ← kernelEnv.replay kernelConstMap (addInductive? := (Lean.Meta.ModeledInductive.supportConstants, Lean.Meta.ModeledInductive.addInductiveToKernelEnv))
+      kernelEnv ← kernelEnv.replay exportEnv.constMap (addInductive? := (Lean.Meta.ModeledInductive.supportConstants, Lean.Meta.ModeledInductive.addInductiveToKernelEnv))
       println "Lean default kernel accepts the solution" silent
-    catch e =>
-      println s!"Lean default kernel rejects the solution: {e}" silent
-      return 1
-
-    try
-      let verifyTargets := `Quot :: quotTargets
-      for quotTarget in verifyTargets do
-        if let some info := origConstMap[quotTarget]? then
-          let some info' := kernelEnv.find? quotTarget |
-            throw <| .userError s!"Could not find quotient constant in final kernel env: {quotTarget}"
-          if info != info' then
-            throw <| IO.userError s!"Quotient constant mismatch on: {quotTarget}"
       return 0
     catch e =>
-      println s!"Quotient post-check rejects the solution: {e}" silent
+      println s!"Lean default kernel rejects the solution: {e}" silent
       return 1
 
 /--

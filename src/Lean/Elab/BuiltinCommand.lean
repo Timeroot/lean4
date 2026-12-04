@@ -376,11 +376,10 @@ private def quotDecl : Declaration :=
 end ModeledQuot
 
 @[builtin_command_elab «init_quot»] def elabInitQuot : CommandElab := fun _ => do
-  if (← getEnv).contains `Quot.Model.Q then
-    -- `Quot r` has the runtime representation of `α`, as a type with one field
-    liftCoreM do addDecl quotDecl; compileDecls #[``Quot]
-  else
-    liftCoreM <| addDecl Declaration.quotDecl
+  unless (← getEnv).contains `Quot.Model.Q do
+    throwError "`init_quot` requires the model of `Quot`, `Quot.Model`, to be declared first"
+  -- `Quot r` has the runtime representation of `α`, as a type with one field
+  liftCoreM do addDecl quotDecl; compileDecls #[``Quot]
 
 @[builtin_command_elab «init_interval»] def elabInitInterval : CommandElab := fun _ => do
   liftCoreM do addDecl intervalDecl; compileDecls #[`Lean.Interval]

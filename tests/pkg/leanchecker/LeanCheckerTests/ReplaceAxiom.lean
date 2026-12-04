@@ -28,7 +28,6 @@ open Lean Elab Meta in
     { env.constants with
         map₁ := overrideImported env.constants.map₁ ``propext forged }
   let kenv := Lean.Kernel.Environment.mk consts
-    env.toKernelEnv.quotInit
     env.toKernelEnv.diagnostics
     env.toKernelEnv.importedExtraConsts
     (Lean.Kernel.Environment.extensions env.toKernelEnv)

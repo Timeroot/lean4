@@ -222,13 +222,6 @@ structure Environment where
   -/
   constants   : ConstMap
   /--
-  `quotInit = true` if the command `init_quot` has already been executed for the environment, and
-  `Quot` declarations have been added to the environment. When the flag is set, the type checker can
-  assume that the `Quot` declarations in the environment have indeed been added by the kernel and
-  not by the user.
-  -/
-  quotInit    : Bool := false
-  /--
   Diagnostic information collected during kernel execution.
 
   Remark: We store kernel diagnostic information in an environment field to simplify the interface
@@ -324,14 +317,6 @@ def getModuleIdxFor? (env : Environment) (declName : Name) : Option ModuleIdx :=
     env.constants.map₁.findConstModIdxCached? declName
       <|> env.importedExtraConsts.findExtraModIdxCached? declName
 
-@[export lean_environment_mark_quot_init]
-private def markQuotInit (env : Environment) : Environment :=
-  { env with quotInit := true }
-
-@[export lean_environment_quot_init]
-private def isQuotInit (env : Environment) : Bool :=
-  env.quotInit
-
 /-- Type check given declaration and add it to the environment -/
 @[extern "lean_add_decl"]
 opaque addDeclCore (env : Environment) (maxHeartbeats : USize) (maxRecDepth : USize)
@@ -386,7 +371,7 @@ end Kernel.Environment
 
 
 inductive ConstantKind where
-  | defn | thm | «axiom» | «opaque» | quot | induct | ctor | recursor
+  | defn | thm | «axiom» | «opaque» | induct | ctor | recursor
 deriving Inhabited, BEq, Repr
 
 def ConstantKind.ofConstantInfo : ConstantInfo → ConstantKind
@@ -394,7 +379,6 @@ def ConstantKind.ofConstantInfo : ConstantInfo → ConstantKind
   | .thmInfo    _ => .thm
   | .axiomInfo  _ => .axiom
   | .opaqueInfo _ => .opaque
-  | .quotInfo   _ => .quot
   | .inductInfo _ => .induct
   | .ctorInfo   _ => .ctor
   | .recInfo    _ => .recursor
@@ -2840,7 +2824,6 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
   let privateBase : Kernel.Environment := {
     constants := { map₁ := privImported }
     importedExtraConsts
-    quotInit        := !imports.isEmpty -- We assume `Init.Prelude` initializes quotient module
     extensions      := exts
     irBaseExts      := exts
     extGens         := ← EnvExtension.ensureGensArraySize #[]

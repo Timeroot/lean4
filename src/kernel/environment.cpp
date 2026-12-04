@@ -14,13 +14,10 @@ Author: Leonardo de Moura
 #include "kernel/environment.h"
 #include "kernel/kernel_exception.h"
 #include "kernel/type_checker.h"
-#include "kernel/quot.h"
 
 namespace lean {
 extern "C" object* lean_environment_add(object*, object*);
 extern "C" object* lean_environment_find(object*, object*);
-extern "C" object* lean_environment_mark_quot_init(object*);
-extern "C" uint8 lean_environment_quot_init(object*);
 extern "C" object* lean_kernel_record_unfold (object*, object*);
 extern "C" object* lean_kernel_get_diag(object*);
 extern "C" object* lean_kernel_set_diag(object*, object*);
@@ -60,14 +57,6 @@ diagnostics environment::get_diag() const {
 
 environment environment::set_diag(diagnostics const & diag) const {
     return environment(lean_kernel_set_diag(to_obj_arg(), diag.to_obj_arg()));
-}
-
-bool environment::is_quot_initialized() const {
-    return lean_environment_quot_init(to_obj_arg()) != 0;
-}
-
-void environment::mark_quot_initialized() {
-    m_obj = lean_environment_mark_quot_init(m_obj);
 }
 
 optional<constant_info> environment::find(name const & n) const {
@@ -286,7 +275,6 @@ environment environment::add(declaration const & d, bool check) const {
     case declaration_kind::Theorem:          return add_theorem(d, check);
     case declaration_kind::Opaque:           return add_opaque(d, check);
     case declaration_kind::MutualDefinition: return add_mutual(d, check);
-    case declaration_kind::Quot:             return add_quot();
     case declaration_kind::Inductive:        return add_inductive(d);
     case declaration_kind::ModeledInductive: return add_modeled_inductive(d);
     }
