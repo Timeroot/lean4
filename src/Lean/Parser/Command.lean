@@ -277,6 +277,65 @@ for more information.
 @[builtin_doc] def «coinductive» := leading_parser
   "coinductive " >> recover declId skipUntilWsOrDelim >> ppIndent optDeclSig >> optional (symbol " :=" <|> " where") >>
   many ctor >> optional (ppDedent ppLine >> computedFields) >> optDeriving >> optional monotonicityBy
+/-- A computation rule of a recursor of a `modeled_inductive` declaration, `| c x₁ … xₙ => rhs`. -/
+def modeledRule := leading_parser
+  atomic ("\n| " >> ident >> many (ppSpace >> Term.binderIdent) >> " => ") >> termParser
+/-- A recursor of a `modeled_inductive` declaration, with its computation rules. -/
+def modeledRecursor := leading_parser
+  atomic (optional docComment >> nonReservedSymbol "recursor ") >> declId >> ppIndent declSig >> many modeledRule
+/-- A further type of a `modeled_inductive` declaration, with the parameters of the first. -/
+def modeledType := leading_parser
+  atomic (optional docComment >> nonReservedSymbol "type ") >> ident >> ppIndent declSig
+/-- The term interpreting a type, constructor or recursor of a `modeled_inductive` declaration. -/
+def modeledModelConst := leading_parser
+  ident >> " := " >> termParser
+/-- The proof of the rule of a recursor for a constructor. -/
+def modeledModelRule := leading_parser
+  atomic (nonReservedSymbol "rule " >> ident >> ppSpace >> ident >> " := ") >> termParser
+/-- The projection of a field of a constructor. -/
+def modeledModelProj := leading_parser
+  atomic (nonReservedSymbol "proj " >> ident >> ppSpace >> ident >> " := ") >> termParser
+/-- The proof that a projection computes. -/
+def modeledModelProjEq := leading_parser
+  atomic (nonReservedSymbol "proj_eq " >> ident >> ppSpace >> ident >> " := ") >> termParser
+/-- The proof of eta for a type with one constructor. -/
+def modeledModelEta := leading_parser
+  atomic (nonReservedSymbol "eta " >> ident >> " := ") >> termParser
+/--
+An inductive type admitted by a model rather than by the kernel's own checks
+(see `Lean.Declaration.modeledInductDecl`): its constructors and recursors, with the recursors'
+computation rules, are given, together with a term of the environment interpreting each of them and
+proofs that the rules hold of these terms.
+```
+modeled_inductive Quot {α : Sort u} (r : α → α → Prop) : Sort u where
+  | mk (r) (a : α) : Quot r
+  recursor lift.{v} {β : Sort v} (f : α → β) (h : ∀ a b, r a b → f a = f b) (q : Quot r) : β
+    | mk a => f a
+model
+  Quot := Model.Q
+  mk := Model.mk
+  lift := Model.lift
+  rule lift mk := Model.lift_mk
+```
+The parameters are implicit in the constructors and recursors unless a binder such as `(r)` makes
+them explicit. A recursor's last binder before its colon is its major premise, preceded by the
+indices of the major premise's type, by its minor premises, and first by its motives: the binders
+whose type is a function from one of the declared types into a sort. A rule `| c x₁ … xₙ => rhs`
+binds the constructor's fields, and the motives and minor premises by their names. Further types,
+with the same parameters, are declared by `type T : …`; the constructors and recursors following one
+are in its namespace. A constructor or recursor may mention those declared before it.
+
+The model gives a term for each declared constant, a proof `rule r c` of each rule, and for a type
+with one constructor its projections `proj c x`, their computation proofs `proj_eq c x`, and `eta`,
+as `Lean.InductiveTypeModel` describes. Each is elaborated against the type it must have once the
+declared constants are replaced by their terms.
+-/
+@[builtin_doc] def «modeled_inductive» := leading_parser
+  "modeled_inductive " >> recover declId skipUntilWsOrDelim >> ppIndent declSig >> " where" >>
+  many1Indent (ppLine >> (ctor <|> modeledRecursor <|> modeledType)) >>
+  ppDedent ppLine >> nonReservedSymbol "model" >>
+  many1Indent (ppLine >> (modeledModelRule <|> modeledModelProjEq <|> modeledModelProj <|> modeledModelEta <|>
+    modeledModelConst))
 def classInductive   := leading_parser
   atomic (group (symbol "class " >> "inductive ")) >>
   recover declId skipUntilWsOrDelim >> ppIndent optDeclSig >>
@@ -318,7 +377,7 @@ def «structure»          := leading_parser
 @[builtin_command_parser] def declaration := leading_parser
   declModifiers false >>
   («abbrev» <|> definition <|> «theorem» <|> «opaque» <|> «instance» <|> «axiom» <|> «example» <|>
-   «inductive» <|> «coinductive» <|> classInductive <|> «structure»)
+   «inductive» <|> «coinductive» <|> classInductive <|> «structure» <|> «modeled_inductive»)
 
 /--
 `recall` restates a previous declaration for illustrative purposes and checks that its type and

@@ -51,6 +51,28 @@ The constants are those the kernel's own support produced, so everything built o
 
 Nothing more is needed of the kernel. The signature is checked with all of the declared constants in scope, so a member's arity may mention another member (induction-induction) and a constructor's type may mention a recursor. A decoder (`El` of a universe `U` of codes) is a recursor with no motives and no minor premises, whose rules are its defining equations: `El (U.pi a b) ≡ (x : El a) → El (b x)` is then iota. The elaborator treats such a recursor as an ordinary function, not as an eliminator. See `tests/elab/modeledIndIndRec.lean` (`U`/`El` one universe up, and `Ctx`/`Ty : Ctx → Type`, modeled by ordinary inductive types) and `tests/elab/modeledLowerIndRec.lean` (`U : Type` with `El : U → Type`, modeled by well-founded recursion over the stages of a reflection axiom `mahlo`: what holds there only as equations holds by `rfl` in the declared type).
 
+## The `modeled_inductive` command
+
+`modeled_inductive` (`Lean.Elab.Command.elabModeledInductive`) declares a modeled inductive type from its signature and its model:
+
+```lean
+modeled_inductive U : Type 1 where
+  recursor El (a : U) : Type
+    | nat => Nat
+    | pi a b => (x : U.El a) → U.El (b x)
+  | nat : U
+  | pi (a : U) (b : U.El a → U) : U
+model
+  U := UModel.U
+  El := UModel.El
+  nat := UModel.nat
+  pi := UModel.pi
+  rule El nat := rfl
+  rule El pi := fun _ _ => rfl
+```
+
+Each item may mention the items before it, and all of the types, which are elaborated first (`type Ty : Ctx → Type` declares another one). A recursor's binders before its colon end with the major premise, after the indices of its type; its motives are its leading binders into a sort from a declared type, and the others are its minor premises. Each part of the model is elaborated against the statement the kernel checks it against, with the declared constants replaced by the parts before it. See `tests/elab/modeledInductiveCmd.lean`.
+
 ## Checking again
 
 The kernel names the `let`s of `_model.<first type>` for their roles, and `ModeledInductiveDecl.ofConstants?` rebuilds the declaration from stored constants. `Lean.Replay` submits it again with its model; `leanexport` exports the model with its block, so `leanchecker --from-export` checks it. A mutual or nested block added without a model (by a kernel with its own support, as the library's stage0 build was) is checked again with a model built then (`Replay`'s `addInductive?`, which `leanchecker` sets).
@@ -58,7 +80,7 @@ The kernel names the `let`s of `_model.<first type>` for their roles, and `Model
 ## Plan
 
 1. Mutual and nested inductive types outside the kernel: done for stage1; the models use nothing declared after `Syntax`, which a stage2 build needs. Stage2 itself is not yet built.
-2. Induction-induction and induction-recursion in user space, one universe up and in their own universe (with a reflection axiom): the kernel admits them, with hand-assembled declarations; no elaborator emits them yet.
+2. Induction-induction and induction-recursion in user space, one universe up and in their own universe (with a reflection axiom): the kernel admits them, and the `modeled_inductive` command declares them.
 3. Non-positive types such as `T` with `c : (T → T) → T`, modeled by `Unit`, without `unsafe`.
 
 ### Open questions

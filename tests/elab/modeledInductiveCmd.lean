@@ -1,0 +1,361 @@
+/-!
+The `modeled_inductive` command: inductive types admitted by an exhibited model, declared from
+their signature, recursors with computation rules, and the model's terms and proofs.
+
+* An interval, with a path `seg` between its points, which proves function extensionality.
+* Induction-recursion: a universe of codes `U` with its decoder `El`.
+* Induction-induction: contexts `Ctx` and the types `Ty : Ctx → Type` in them.
+* A structure-like type, with projections and eta, and a proposition with one constructor.
+* Declarations the command refuses.
+-/
+
+universe u v
+
+/-! ## An interval -/
+
+namespace IvModel
+def I : Type := PUnit
+def zero : I := PUnit.unit
+def one : I := PUnit.unit
+def lift {α : Sort u} (a b : α) (_ : a = b) (_ : I) : α := a
+end IvModel
+
+/-- An interval. -/
+modeled_inductive Iv : Type where
+  /-- One end. -/
+  | zero : Iv
+  | one : Iv
+  /-- Maps the interval along an equality. -/
+  recursor lift {α : Sort u} (a b : α) (h : a = b) (i : Iv) : α
+    | zero => a
+    | one => b
+  recursor seg (_ : PUnit.{1}) : Iv.zero = Iv.one
+model
+  Iv := IvModel.I
+  zero := IvModel.zero
+  one := IvModel.one
+  lift := IvModel.lift
+  seg := fun _ => rfl
+  rule lift zero := fun _ _ _ => rfl
+  rule lift one := fun _ _ h => h
+
+/--
+info: recursor Iv.lift.{u} {α : Sort u} (a b : α) (h : a = b) (i : Iv) : α
+number of parameters: 0
+number of motives: 0
+number of minor premises: 4 (positions 1–4)
+number of indices: 0
+major premise position: 5
+rules:
+  Iv.lift a b h Iv.zero
+    ==> a
+  Iv.lift a b h Iv.one
+    ==> b
+-/
+#guard_msgs in #print Iv.lift
+
+example {α : Sort u} (a b : α) (h : a = b) : Iv.lift a b h .one = b := rfl
+
+theorem funext' {α : Sort u} {β : α → Sort v} {f g : (x : α) → β x} (h : ∀ x, f x = g x) : f = g :=
+  congrArg (fun i x => Iv.lift (f x) (g x) (h x) i) (Iv.seg ())
+
+/-- info: 'funext'' does not depend on any axioms -/
+#guard_msgs in #print axioms funext'
+
+/-! ## Induction-recursion: a universe of codes and its decoder -/
+
+namespace UElModel
+noncomputable section
+
+inductive Code : Type → Type 1
+  | nat : Code Nat
+  | pi {A : Type} {B : A → Type} (a : Code A) (b : (x : A) → Code (B x)) : Code ((x : A) → B x)
+
+def U : Type 1 := (A : Type) × Code A
+def El (a : U) : Type := a.1
+def U.nat : U := ⟨Nat, .nat⟩
+def U.pi (a : U) (b : El a → U) : U := ⟨(x : El a) → El (b x), .pi a.2 fun x => (b x).2⟩
+def U.rec {motive : U → Sort u} (nat : motive U.nat)
+    (pi : (a : U) → (b : El a → U) → motive a → ((x : El a) → motive (b x)) → motive (U.pi a b))
+    (t : U) : motive t :=
+  Code.rec (motive := fun A c => motive ⟨A, c⟩) nat
+    (fun {A B} a b iha ihb => pi ⟨A, a⟩ (fun x => ⟨B x, b x⟩) iha ihb) t.2
+
+end
+end UElModel
+
+modeled_inductive U : Type 1 where
+  /-- The type a code stands for. -/
+  recursor El (a : U) : Type
+    | nat => Nat
+    | pi a b => (x : U.El a) → U.El (b x)
+  | nat : U
+  | pi (a : U) (b : U.El a → U) : U
+  recursor rec {motive : U → Sort u} (nat : motive U.nat)
+      (pi : (a : U) → (b : U.El a → U) → motive a → ((x : U.El a) → motive (b x)) → motive (U.pi a b))
+      (t : U) : motive t
+    | nat => nat
+    | pi a b => pi a b (U.rec (motive := motive) nat pi a) (fun x => U.rec (motive := motive) nat pi (b x))
+model
+  U := UElModel.U
+  El := UElModel.El
+  nat := UElModel.U.nat
+  pi := UElModel.U.pi
+  rec := @UElModel.U.rec
+  rule El nat := rfl
+  rule El pi := fun _ _ => rfl
+  rule rec nat := by intros; rfl
+  rule rec pi := by intros; rfl
+
+/-- info: U.El (a : U) : Type -/
+#guard_msgs in #check U.El
+
+/--
+info: recursor U.rec.{u} {motive : U → Sort u} (nat : motive U.nat)
+  (pi : (a : U) → (b : a.El → U) → motive a → ((x : a.El) → motive (b x)) → motive (a.pi b)) (t : U) : motive t
+number of parameters: 0
+number of motives: 1 (position 1)
+number of minor premises: 2 (positions 2–3)
+number of indices: 0
+major premise position: 4
+rules:
+  U.rec nat pi U.nat
+    ==> nat
+  U.rec nat pi (a.pi b)
+    ==> pi a b (U.rec nat pi a) fun x => U.rec nat pi (b x)
+-/
+#guard_msgs in #print U.rec
+
+example (a : U) (b : a.El → U) : (U.pi a b).El = ((x : a.El) → (b x).El) := rfl
+
+noncomputable def depth : U → Nat :=
+  U.rec (motive := fun _ => Nat) 0 fun _ _ n _ => n + 1
+
+theorem depth_two : depth (U.pi (U.pi U.nat fun _ => U.nat) fun _ => U.nat) = 2 := rfl
+
+/-- info: 'depth_two' does not depend on any axioms -/
+#guard_msgs in #print axioms depth_two
+
+/-! ## Induction-induction: contexts and the types in them -/
+
+namespace CtxTyModel
+noncomputable section
+
+inductive PreTy where
+  | base
+  | pi (A B : PreTy)
+
+inductive PreCtx where
+  | nil
+  | ext (γ : PreCtx) (A : PreTy)
+
+inductive WTy : PreCtx → PreTy → Type
+  | base {γ} : WTy γ .base
+  | pi {γ A B} : WTy γ A → WTy (.ext γ A) B → WTy γ (.pi A B)
+
+inductive WCtx : PreCtx → Type
+  | nil : WCtx .nil
+  | ext {γ A} : WCtx γ → WTy γ A → WCtx (.ext γ A)
+
+def Ctx : Type := (γ : PreCtx) × WCtx γ
+def Ty (Γ : Ctx) : Type := (A : PreTy) × WTy Γ.1 A
+def Ctx.nil : Ctx := ⟨.nil, .nil⟩
+def Ctx.ext (Γ : Ctx) (A : Ty Γ) : Ctx := ⟨.ext Γ.1 A.1, .ext Γ.2 A.2⟩
+def Ty.base (Γ : Ctx) : Ty Γ := ⟨.base, .base⟩
+def Ty.pi (Γ : Ctx) (A : Ty Γ) (B : Ty (Ctx.ext Γ A)) : Ty Γ := ⟨.pi A.1 B.1, .pi A.2 B.2⟩
+
+def Ctx.len : Ctx → Nat := fun Γ => WCtx.rec (motive := fun _ _ => Nat) 0 (fun _ _ n => n + 1) Γ.2
+
+end
+end CtxTyModel
+
+modeled_inductive Ctx : Type where
+  | nil : Ctx
+  | ext (Γ : Ctx) (A : Ty Γ) : Ctx
+  /-- The length of a context. -/
+  recursor len (Γ : Ctx) : Nat
+    | nil => 0
+    | ext Γ _ => Ctx.len Γ + 1
+  type Ty : Ctx → Type
+  | base (Γ : Ctx) : Ty Γ
+  | pi (Γ : Ctx) (A : Ty Γ) (B : Ty (Ctx.ext Γ A)) : Ty Γ
+model
+  Ctx := CtxTyModel.Ctx
+  Ty := CtxTyModel.Ty
+  nil := CtxTyModel.Ctx.nil
+  ext := CtxTyModel.Ctx.ext
+  base := CtxTyModel.Ty.base
+  pi := CtxTyModel.Ty.pi
+  len := CtxTyModel.Ctx.len
+  rule len nil := rfl
+  rule len ext := fun _ _ => rfl
+
+/-- info: Ctx.ext (Γ : Ctx) (A : Ty Γ) : Ctx -/
+#guard_msgs in #check Ctx.ext
+
+example : (Ctx.ext (Ctx.ext .nil (.base _)) (.pi _ (.base _) (.base _))).len = 2 := rfl
+
+/-! ## A structure-like type, and a proposition -/
+
+modeled_inductive P (α β : Type) : Type where
+  | mk (fst : α) (snd : β) : P α β
+  recursor elim {motive : P α β → Sort u} (mk : (a : α) → (b : β) → motive (P.mk a b)) (p : P α β) : motive p
+    | mk a b => mk a b
+model
+  P := Prod
+  mk := Prod.mk
+  elim := fun mk p => mk p.1 p.2
+  rule elim mk := fun _ _ _ => rfl
+  proj mk fst := fun _ _ p => p.1
+  proj mk snd := fun _ _ p => p.2
+  proj_eq mk fst := fun _ _ _ _ => HEq.rfl
+  proj_eq mk snd := fun _ _ _ _ => HEq.rfl
+  eta P := fun _ _ _ => rfl
+
+-- `P` is a structure: eta, and `proj` reduces
+example (p : P Nat Nat) : p = P.mk p.1 p.2 := rfl
+example : (P.mk 1 2).2 = 2 := rfl
+
+modeled_inductive Tr : Prop where
+  | intro : Tr
+  recursor elim {motive : Tr → Prop} (intro : motive Tr.intro) (t : Tr) : motive t
+    | intro => intro
+model
+  Tr := True
+  intro := True.intro
+  elim := fun h _ => h
+  rule elim intro := fun _ => rfl
+  eta Tr := fun _ _ h => h
+
+example (t : Tr) : Tr.elim (motive := fun _ => True) trivial t = trivial := rfl
+
+-- the parameters are implicit in the constructors unless a binder such as `(α)` says otherwise
+modeled_inductive Two (α : Type) : Type where
+  | a (α) : Two α
+  | b : Two α
+model
+  Two := fun _ => Bool
+  a := fun _ => true
+  b := false
+
+/-- info: Two.a (α : Type) : Two α -/
+#guard_msgs in #check Two.a
+/-- info: @Two.b : {α : Type} → Two α -/
+#guard_msgs in #check @Two.b
+
+/-! ## Refused declarations -/
+
+/-- error: the model has no term for `Iv₁.seg` -/
+#guard_msgs in
+modeled_inductive Iv₁ : Type where
+  | zero : Iv₁
+  | one : Iv₁
+  recursor seg (_ : PUnit.{1}) : Iv₁.zero = Iv₁.one
+model
+  Iv₁ := IvModel.I
+  zero := IvModel.zero
+  one := IvModel.one
+
+-- a point that is not of the model's type
+/--
+error: Type mismatch
+  0
+has type
+  Nat
+but is expected to have type
+  IvModel.I
+-/
+#guard_msgs in
+modeled_inductive Iv₂ : Type where
+  | zero : Iv₂
+model
+  Iv₂ := IvModel.I
+  zero := (0 : Nat)
+
+-- a rule that does not hold of the model
+/--
+error: Type mismatch
+  rfl
+has type
+  ?m.5 = ?m.5
+but is expected to have type
+  true = false
+-/
+#guard_msgs in
+modeled_inductive Iv₃ : Type where
+  | zero : Iv₃
+  | one : Iv₃
+  recursor toBool (i : Iv₃) : Bool
+    | zero => true
+    | one => false
+model
+  Iv₃ := IvModel.I
+  zero := IvModel.zero
+  one := IvModel.one
+  toBool := fun _ => true
+  rule toBool zero := rfl
+  rule toBool one := rfl
+
+/--
+error: unknown constructor `two`
+-/
+#guard_msgs in
+modeled_inductive Iv₄ : Type where
+  | zero : Iv₄
+  recursor r (i : Iv₄) : Nat
+    | two => 0
+model
+  Iv₄ := IvModel.I
+  zero := IvModel.zero
+  r := fun _ => 0
+
+/--
+error: `Iv₅.zero` has 0 fields, but the rule binds 1
+-/
+#guard_msgs in
+modeled_inductive Iv₅ : Type where
+  | zero : Iv₅
+  recursor r (i : Iv₅) : Nat
+    | zero x => 0
+model
+  Iv₅ := IvModel.I
+  zero := IvModel.zero
+  r := fun _ => 0
+
+/--
+error: `Iv₆.r` has more than one rule for `Iv₆.zero`
+-/
+#guard_msgs in
+modeled_inductive Iv₆ : Type where
+  | zero : Iv₆
+  recursor r (i : Iv₆) : Nat
+    | zero => 0
+    | zero => 1
+model
+  Iv₆ := IvModel.I
+  zero := IvModel.zero
+  r := fun _ => 0
+
+-- the model is in terms of what exists already
+/--
+error: the model of `Iv₇` must not mention the declared constants or the parameters
+-/
+#guard_msgs in
+modeled_inductive Iv₇ : Type where
+  | zero : Iv₇
+model
+  Iv₇ := Iv₇
+  zero := IvModel.zero
+
+/--
+error: the major premise of a recursor must be of an inductive type, not
+  Iv₈ → Iv₈
+-/
+#guard_msgs in
+modeled_inductive Iv₈ : Type where
+  | zero : Iv₈
+  recursor bad (f : Iv₈ → Iv₈) : Nat
+model
+  Iv₈ := IvModel.I
+  zero := IvModel.zero
+  bad := fun _ => 0
