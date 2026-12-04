@@ -1,6 +1,6 @@
 prelude
 /-!
-`init_interval` and `init_quot` from a prelude: the interval `Lean.Interval`, which gives function
+`modeled_inductive` from a prelude: the interval `Lean.Interval`, which gives function
 extensionality with no axiom, and `Quot` as a modeled inductive type, which needs no `Quot.sound`
 axiom. Their models are the constants declared before them, in the order `Init.Prelude` is to
 declare them in.
@@ -59,7 +59,21 @@ theorem lift_one {α : Sort u} (a b : α) (h : Eq a b) : Eq (lift a b h one) b :
 theorem seg (_ : PUnit.{1}) : Eq zero one := Eq.refl zero
 end Lean.Interval.Model
 
-init_interval
+modeled_inductive Lean.Interval : Type where
+  | zero : Lean.Interval
+  | one : Lean.Interval
+  recursor lift {α : Sort u} (a b : α) (h : Eq a b) (i : Lean.Interval) : α
+    | zero => a
+    | one => b
+  recursor seg (x : PUnit.{1}) : Eq Lean.Interval.zero Lean.Interval.one
+model
+  Lean.Interval := Lean.Interval.Model.I
+  zero := Lean.Interval.Model.zero
+  one := Lean.Interval.Model.one
+  lift := @Lean.Interval.Model.lift
+  seg := Lean.Interval.Model.seg
+  rule lift zero := @Lean.Interval.Model.lift_zero
+  rule lift one := @Lean.Interval.Model.lift_one
 
 theorem funext {α : Sort u} {β : α → Sort v} {f g : (x : α) → β x} (h : (x : α) → Eq (f x) (g x)) : Eq f g :=
   congrArg (fun i x => Lean.Interval.lift (f x) (g x) (h x) i) (Lean.Interval.seg PUnit.unit)
@@ -131,7 +145,21 @@ theorem sound {α : Sort u} {r : α → α → Prop} (_ : PUnit.{1}) {a b : α} 
   psub_ext (p := fun x => Eq (canon r x) x) _ _ (canon_eq (Rel.rel hab))
 end Quot.Model
 
-init_quot
+modeled_inductive Quot {α : Sort u} (r : α → α → Prop) : Sort u where
+  | mk (r) (a : α) : Quot r
+  recursor lift {β : Sort v} (f : α → β) (h : (a b : α) → r a b → Eq (f a) (f b)) (q : Quot r) : β
+    | mk a => f a
+  recursor ind {β : Quot r → Prop} (mk : (a : α) → β (Quot.mk r a)) (q : Quot r) : β q
+    | mk a => mk a
+  recursor soundCore (x : PUnit.{1}) : {a b : α} → (h : r a b) → Eq (Quot.mk r a) (Quot.mk r b)
+model
+  Quot := @Quot.Model.Q
+  mk := @Quot.Model.mk
+  lift := @Quot.Model.lift
+  ind := @Quot.Model.ind
+  soundCore := @Quot.Model.sound
+  rule lift mk := @Quot.Model.lift_mk
+  rule ind mk := @Quot.Model.ind_mk
 
 theorem Quot.sound {α : Sort u} {r : α → α → Prop} {a b : α} (h : r a b) : Eq (Quot.mk r a) (Quot.mk r b) :=
   Quot.soundCore PUnit.unit h

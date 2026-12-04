@@ -288,102 +288,6 @@ private partial def elabChoiceAux (choiceStx : Syntax) (i : Nat) : CommandElabM 
 @[builtin_command_elab «universe»] def elabUniverse : CommandElab := fun n => do
   n[1].forArgsM addUnivLevel
 
-section ModeledQuot
-/-! `Quot`, and the interval that gives function extensionality to its model, as modeled
-inductive types, when the model's constants are declared (see `Init.Prelude`). -/
-
-private def pi (n : Name) (t b : Expr) (bi := BinderInfo.default) : Expr := .forallE n t b bi
-private def lam (n : Name) (t b : Expr) (bi := BinderInfo.default) : Expr := .lam n t b bi
-private def mkEqOf (u : Level) (α a b : Expr) : Expr := mkApp3 (mkConst ``Eq [u]) α a b
-
-/-- `Lean.Interval`, with points `zero`, `one`, the eliminator `lift a b h` taking them to `a` and
-`b`, and the path `seg : zero = one`, modeled by `Lean.Interval.Model`. -/
-private def intervalDecl : Declaration :=
-  let I := mkConst `Lean.Interval
-  let u := Level.param `u
-  let α := mkSort u
-  -- `{α : Sort u} → (a b : α) → a = b → …`, closed by `k`
-  let liftTele (mkB : Name → Expr → Expr → BinderInfo → Expr) (k : Expr) : Expr :=
-    mkB `α α (mkB `a (.bvar 0) (mkB `b (.bvar 1) (mkB `h (mkEqOf u (.bvar 2) (.bvar 1) (.bvar 0)) k .default) .default)
-      .default) .implicit
-  let model (n : String) (ls : List Level := []) : Expr := mkConst (`Lean.Interval.Model ++ Name.mkSimple n) ls
-  .modeledInductDecl {
-    levelParams := [], numParams := 0
-    types := [{ name := `Lean.Interval, type := mkSort 1
-                ctors := [{ name := `Lean.Interval.zero, type := I }, { name := `Lean.Interval.one, type := I }] }]
-    recursors := [
-      { name := `Lean.Interval.lift, levelParams := [`u], numIndices := 0, numMotives := 0, numMinors := 4
-        type := liftTele (fun n t b bi => pi n t b bi) (pi `i I (.bvar 4))
-        rules := [{ ctor := `Lean.Interval.zero, nfields := 0, rhs := liftTele (fun n t b bi => lam n t b bi) (.bvar 2) },
-                  { ctor := `Lean.Interval.one, nfields := 0, rhs := liftTele (fun n t b bi => lam n t b bi) (.bvar 1) }] },
-      { name := `Lean.Interval.seg, levelParams := [], numIndices := 0, numMotives := 0, numMinors := 0
-        type := pi `x (mkConst ``PUnit [1])
-          (mkEqOf 1 I (mkConst `Lean.Interval.zero) (mkConst `Lean.Interval.one))
-        rules := [] }]
-    typeModels := [{ type := model "I", ctors := [model "zero", model "one"] }]
-    recursorModels := [
-      { value := model "lift" [u], rules := [model "lift_zero" [u], model "lift_one" [u]] },
-      { value := model "seg", rules := [] }] }
-
-/-- `Quot`, with its constructor `Quot.mk`, `Quot.lift`, `Quot.ind`, and `Quot.soundCore`, from which
-`Quot.sound` is proved, modeled by `Quot.Model`. `Quot` is not a structure: projections would make
-`Quot.mk` injective. -/
-private def quotDecl : Declaration :=
-  let u := Level.param `u
-  let v := Level.param `v
-  let quot (α r : Expr) := mkApp2 (mkConst ``Quot [u]) α r
-  let mk (α r a : Expr) := mkApp3 (mkConst ``Quot.mk [u]) α r a
-  -- `α → α → Prop`, where `α` is `#k`
-  let rel (k : Nat) := pi `a (.bvar k) (pi `b (.bvar (k + 1)) (mkSort 0))
-  let ar (k : Expr) := pi `α (mkSort u) (pi `r (rel 0) k .implicit) .implicit
-  let model (n : String) (ls : List Level) : Expr := mkConst (`Quot.Model ++ Name.mkSimple n) ls
-  -- `Quot.lift`'s minor premises, closed by `k`
-  let liftTele (mkB : Name → Expr → Expr → BinderInfo → Expr) (k : Expr) : Expr :=
-    mkB `α (mkSort u) (mkB `r (rel 0) (mkB `β (mkSort v) (mkB `f (pi `a (.bvar 2) (.bvar 1))
-      (mkB `h (pi `a (.bvar 3) (pi `b (.bvar 4) (pi `hab (mkApp2 (.bvar 4) (.bvar 1) (.bvar 0))
-        (mkEqOf v (.bvar 4) (mkApp (.bvar 3) (.bvar 2)) (mkApp (.bvar 3) (.bvar 1)))))) k .default) .default)
-        .implicit) .implicit) .implicit
-  let indTele (mkB : Name → Expr → Expr → BinderInfo → Expr) (k : Expr) : Expr :=
-    mkB `α (mkSort u) (mkB `r (rel 0) (mkB `β (pi `q (quot (.bvar 1) (.bvar 0)) (mkSort 0))
-      (mkB `mk (pi `a (.bvar 2) (mkApp (.bvar 1) (mk (.bvar 3) (.bvar 2) (.bvar 0)))) k .default) .implicit)
-      .implicit) .implicit
-  .modeledInductDecl {
-    levelParams := [`u], numParams := 2
-    types := [{ name := ``Quot, type := pi `α (mkSort u) (pi `r (rel 0) (mkSort u)) .implicit
-                ctors := [{ name := ``Quot.mk
-                            type := pi `α (mkSort u) (pi `r (rel 0) (pi `a (.bvar 1) (quot (.bvar 2) (.bvar 1))))
-                              .implicit }] }]
-    recursors := [
-      { name := ``Quot.lift, levelParams := [`u, `v], numIndices := 0, numMotives := 0, numMinors := 3
-        type := liftTele (fun n t b bi => pi n t b bi) (pi `q (quot (.bvar 4) (.bvar 3)) (.bvar 3))
-        rules := [{ ctor := ``Quot.mk, nfields := 1
-                    rhs := liftTele (fun n t b bi => lam n t b bi) (lam `a (.bvar 4) (mkApp (.bvar 2) (.bvar 0))) }] },
-      { name := ``Quot.ind, levelParams := [`u], numIndices := 0, numMotives := 1, numMinors := 1
-        type := indTele (fun n t b bi => pi n t b bi) (pi `q (quot (.bvar 3) (.bvar 2)) (mkApp (.bvar 2) (.bvar 0)))
-        rules := [{ ctor := ``Quot.mk, nfields := 1
-                    rhs := indTele (fun n t b bi => lam n t b bi) (lam `a (.bvar 3) (mkApp (.bvar 1) (.bvar 0))) }] },
-      { name := `Quot.soundCore, levelParams := [`u], numIndices := 0, numMotives := 0, numMinors := 0
-        type := ar <| pi `x (mkConst ``PUnit [1]) <| pi `a (.bvar 2) (bi := .implicit) <| pi `b (.bvar 3) (bi := .implicit) <|
-          pi `h (mkApp2 (.bvar 3) (.bvar 1) (.bvar 0)) <|
-            mkEqOf u (quot (.bvar 5) (.bvar 4)) (mk (.bvar 5) (.bvar 4) (.bvar 2)) (mk (.bvar 5) (.bvar 4) (.bvar 1))
-        rules := [] }]
-    typeModels := [{ type := model "Q" [u], ctors := [model "mk" [u]], notStructure := true }]
-    recursorModels := [
-      { value := model "lift" [u, v], rules := [model "lift_mk" [u, v]] },
-      { value := model "ind" [u], rules := [model "ind_mk" [u]] },
-      { value := model "sound" [u], rules := [] }] }
-
-end ModeledQuot
-
-@[builtin_command_elab «init_quot»] def elabInitQuot : CommandElab := fun _ => do
-  unless (← getEnv).contains `Quot.Model.Q do
-    throwError "`init_quot` requires the model of `Quot`, `Quot.Model`, to be declared first"
-  -- `Quot r` has the runtime representation of `α`, as a type with one field
-  liftCoreM do addDecl quotDecl; compileDecls #[``Quot]
-
-@[builtin_command_elab «init_interval»] def elabInitInterval : CommandElab := fun _ => do
-  liftCoreM do addDecl intervalDecl; compileDecls #[`Lean.Interval]
-
 @[builtin_command_elab «docs_to_verso»] def elabDocsToVerso : CommandElab := fun stx => do
   let xs := stx[1].getArgs
   for x in xs do
@@ -667,7 +571,6 @@ open Lean.Parser.Command.InternalSyntax in
     throwIfHasDocString declName
     if let .none ← findDeclarationRangesCore? declName then
       -- this is only relevant for declarations added without a declaration range
-      -- in particular `Quot.mk` et al which are added by `init_quot`
       addDeclarationRangesFromSyntax declName stx id
     runTermElabM fun _ => addDocString declName (mkNullNode #[]) doc
   | _ => throwUnsupportedSyntax
