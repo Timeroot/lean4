@@ -30,7 +30,6 @@ Hint: Using one of these would be unambiguous:
   [apply] `Lean.Interval.zero`
   [apply] `Lean.Level.zero`
   [apply] `Float.Model.UnpackedFloat.zero`
-  [apply] `Lean.Interval.Model.zero`
   [apply] `System.Uri.UriEscape.zero`
   [apply] `Lean.Grind.IntModule.OfNatModule.zero`
   [apply] `Lean.Grind.Linarith.Expr.zero`

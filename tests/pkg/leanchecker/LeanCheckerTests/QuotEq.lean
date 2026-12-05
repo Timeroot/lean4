@@ -12,7 +12,8 @@ import Lean
 open Lean
 
 -- Replays, from a fresh environment, the constants `Quot.sound` depends on: those it mentions, and
--- for an inductive type its constructors, the rest of its block, its recursors and its model.
+-- for an inductive type its constructors, the rest of its block, its recursors and its model, and
+-- for a theorem of a modeled inductive type (as `Quot.sound` is) what links it to the model.
 #eval show IO Unit from do
   let env ← importModules #[{ module := `Init }] {}
   let mut recsOf : Std.HashMap Name (Array Name) := {}
@@ -35,6 +36,7 @@ open Lean
       todo := todo.push (mkModeledInductiveModelName iv.all.head!)
     | .ctorInfo cv => todo := todo.push cv.induct
     | .recInfo rv => todo := todo ++ rv.all
+    | .axiomInfo _ => todo := todo.push (mkModeledInductiveModelName name)
     | _ => pure ()
 
   IO.println s!"Replays Quot, Quot.mk and Eq: {[`Quot, `Quot.mk, `Eq].all constants.contains}"

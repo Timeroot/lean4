@@ -49,34 +49,24 @@ axiom propext {a b : Prop} : Iff a b → Eq a b
 
 /-! ## The interval, and function extensionality -/
 
-namespace Lean.Interval.Model
-def I : Type := PUnit
-def zero : I := PUnit.unit
-def one : I := PUnit.unit
-def lift {α : Sort u} (a b : α) (_ : Eq a b) (_ : I) : α := a
-theorem lift_zero {α : Sort u} (a b : α) (h : Eq a b) : Eq (lift a b h zero) a := Eq.refl a
-theorem lift_one {α : Sort u} (a b : α) (h : Eq a b) : Eq (lift a b h one) b := h
-theorem seg (_ : PUnit.{1}) : Eq zero one := Eq.refl zero
-end Lean.Interval.Model
-
 modeled_inductive Lean.Interval : Type where
   | zero : Lean.Interval
   | one : Lean.Interval
   recursor lift {α : Sort u} (a b : α) (h : Eq a b) (i : Lean.Interval) : α
     | zero => a
     | one => b
-  recursor seg (x : PUnit.{1}) : Eq Lean.Interval.zero Lean.Interval.one
+  theorem seg : Eq Lean.Interval.zero Lean.Interval.one
 model
-  Lean.Interval := Lean.Interval.Model.I
-  zero := Lean.Interval.Model.zero
-  one := Lean.Interval.Model.one
-  lift := @Lean.Interval.Model.lift
-  seg := Lean.Interval.Model.seg
-  rule lift zero := @Lean.Interval.Model.lift_zero
-  rule lift one := @Lean.Interval.Model.lift_one
+  Lean.Interval := PUnit
+  zero := PUnit.unit
+  one := PUnit.unit
+  lift := fun a _ _ _ => a
+  seg := Eq.refl _
+  rule lift zero := fun _ _ _ => Eq.refl _
+  rule lift one := fun _ _ h => h
 
 theorem funext {α : Sort u} {β : α → Sort v} {f g : (x : α) → β x} (h : (x : α) → Eq (f x) (g x)) : Eq f g :=
-  congrArg (fun i x => Lean.Interval.lift (f x) (g x) (h x) i) (Lean.Interval.seg PUnit.unit)
+  congrArg (fun i x => Lean.Interval.lift (f x) (g x) (h x) i) Lean.Interval.seg
 
 /-! ## The quotient -/
 
@@ -141,7 +131,7 @@ theorem ind {α : Sort u} {r : α → α → Prop} {β : Q r → Prop} (h : (a :
 theorem ind_mk {α : Sort u} {r : α → α → Prop} {β : Q r → Prop} (h : (a : α) → β (mk r a)) (a : α) :
     Eq (ind h (mk r a)) (h a) := Eq.refl _
 
-theorem sound {α : Sort u} {r : α → α → Prop} (_ : PUnit.{1}) {a b : α} (hab : r a b) : Eq (mk r a) (mk r b) :=
+theorem sound {α : Sort u} {r : α → α → Prop} {a b : α} (hab : r a b) : Eq (mk r a) (mk r b) :=
   psub_ext (p := fun x => Eq (canon r x) x) _ _ (canon_eq (Rel.rel hab))
 end Quot.Model
 
@@ -151,18 +141,15 @@ modeled_inductive Quot {α : Sort u} (r : α → α → Prop) : Sort u where
     | mk a => f a
   recursor ind {β : Quot r → Prop} (mk : (a : α) → β (Quot.mk r a)) (q : Quot r) : β q
     | mk a => mk a
-  recursor soundCore (x : PUnit.{1}) : {a b : α} → (h : r a b) → Eq (Quot.mk r a) (Quot.mk r b)
+  theorem sound {a b : α} (h : r a b) : Eq (Quot.mk r a) (Quot.mk r b)
 model
   Quot := @Quot.Model.Q
   mk := @Quot.Model.mk
   lift := @Quot.Model.lift
   ind := @Quot.Model.ind
-  soundCore := @Quot.Model.sound
+  sound := @Quot.Model.sound
   rule lift mk := @Quot.Model.lift_mk
   rule ind mk := @Quot.Model.ind_mk
-
-theorem Quot.sound {α : Sort u} {r : α → α → Prop} {a b : α} (h : r a b) : Eq (Quot.mk r a) (Quot.mk r b) :=
-  Quot.soundCore PUnit.unit h
 
 /-! ## The declared quotient -/
 
