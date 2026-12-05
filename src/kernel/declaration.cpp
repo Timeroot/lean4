@@ -192,9 +192,6 @@ bool inductive_decl::is_unsafe() const { return lean_is_unsafe_inductive_decl(to
 
 extern "C" uint8 lean_modeled_inductive_decl_is_reflexive(object * d);
 extern "C" uint8 lean_modeled_inductive_decl_is_unsafe(object * d);
-extern "C" uint8 lean_inductive_type_model_not_structure(object * m);
-bool inductive_type_model::not_structure() const { return lean_inductive_type_model_not_structure(to_obj_arg()); }
-
 bool modeled_inductive_decl::is_reflexive() const {
     return lean_modeled_inductive_decl_is_reflexive(cnstr_get_ref(raw(), 0).to_obj_arg());
 }

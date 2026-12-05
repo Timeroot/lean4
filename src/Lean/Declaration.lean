@@ -199,12 +199,7 @@ structure InductiveTypeModel where
   that its proofs are built by the constructor, `∀ params idx x (motive : Prop), (∀ fields, motive) → motive`.
   -/
   eta? : Option Expr := none
-  /-- The type is not a structure (`InductiveVal.notStructure`), so the model has no projections or eta. -/
-  notStructure : Bool := false
   deriving Inhabited, BEq
-
-@[export lean_inductive_type_model_not_structure]
-def InductiveTypeModel.notStructureEx (m : InductiveTypeModel) : Bool := m.notStructure
 
 /-- How a recursor of a `ModeledInductiveDecl` is realized. -/
 structure RecursorModel where
@@ -710,8 +705,7 @@ def ModeledInductiveDecl.ofConstants? (find? : Name → Option ConstantInfo) (in
     i := i3
     types := types.push { name := J, type := jv.type, ctors := ctors.toList : InductiveType }
     typeModels := typeModels.push
-      { type := tm, ctors := ctorModels.toList, projs := projs.toList, projEqs := projEqs.toList, eta? := etas[0]?
-        notStructure := jv.notStructure : InductiveTypeModel }
+      { type := tm, ctors := ctorModels.toList, projs := projs.toList, projEqs := projEqs.toList, eta? := etas[0]? : InductiveTypeModel }
   let (recursors, recursorModels, iFacts) ← recs binds i binds.size #[] #[]
   let mut facts := #[]
   let mut factModels := #[]
