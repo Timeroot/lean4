@@ -322,6 +322,17 @@ run_elab do
 
 example (h : Pt) : @Pt.rec (fun _ => Nat) 3 h = 3 := rfl
 
+-- A type with one constructor whose model has nothing to give (no fields, and no eta in a recursive
+-- block) is a structure, as it is when the kernel adds the block itself.
+mutual
+inductive A₀ | a : A₀
+inductive B₀ | b : A₀ → B₀
+end
+
+/-- info: (true, false) -/
+#guard_msgs in
+#eval return ((← getConstInfoInduct ``A₀).isRec, (← getConstInfoInduct ``A₀).notStructure)
+
 /-! ## Refused -/
 
 -- A rule proved by a proof of something else.
@@ -347,11 +358,8 @@ run_elab do
     typeModels := [{ type := tM, ctors := [cM], projs := [projM], projEqs := [projEq] }]
     recursorModels := [{ value := recM, rules := [← mkConstWithFreshMVarLevels ``True.intro] }] }
 
--- A structure-like type needs its projections modeled.
-/--
-error: (kernel) the model of 'S' must have, unless it is a proposition, a projection for each field and a proof that it computes, and a proof of eta exactly when 'S' is a proposition or has no indices and is not recursive
--/
-#guard_msgs in
+-- A structure-like type without projections in its model is not a structure: here `S.mk` is not
+-- injective, and `proj` out of `S` is refused.
 run_elab do
   let S := Lean.mkConst `S
   let sig : Sig := {
@@ -372,14 +380,19 @@ run_elab do
     typeModels := [{ type := tM, ctors := [cM] }]
     recursorModels := [{ value := recM, rules := [rulePf] }] }
 
--- A proposition with one constructor is projected out of (`proj` reads its propositional
--- fields), so its model must prove that its proofs are built by its constructor. Here `J` is modeled by
--- `True`, and a recursor-shaped constant `J.weird : Bool → J` (also modeled) would make
--- `(J.weird true).1 : False`.
 /--
-error: (kernel) the model of 'J' must have, unless it is a proposition, a projection for each field and a proof that it computes, and a proof of eta exactly when 'J' is a proposition or has no indices and is not recursive
+error: (kernel) invalid projection
+  s.1
 -/
 #guard_msgs in
+run_meta addDecl <| .defnDecl {
+  name := `S.n, levelParams := [], type := .forallE `s (mkConst `S) (mkConst ``Nat) .default
+  value := .lam `s (mkConst `S) (.proj `S 0 (.bvar 0)) .default, hints := .opaque, safety := .safe }
+
+-- A proposition with one constructor is projected out of (`proj` reads its propositional
+-- fields) only if its model proves that its proofs are built by its constructor. Here `J` is modeled
+-- by `True`, and a recursor-shaped constant `J.weird : Bool → J` (also modeled) would make
+-- `(J.weird true).1 : False`: without that proof `J` is not a structure, and the projection is refused.
 run_elab do
   let J := Lean.mkConst `J
   let types : List InductiveType :=
@@ -391,3 +404,12 @@ run_elab do
     levelParams := [], numParams := 0, types, recursors := [weird]
     typeModels := [{ type := Lean.mkConst ``True, ctors := [← elabAt [] (← `(fun _ => trivial)) (← elabTerm (← `(False → True)) none)] }]
     recursorModels := [{ value := ← elabAt [] (← `(fun _ => trivial)) (← elabTerm (← `(Bool → True)) none), rules := [] }] }
+
+/--
+error: (kernel) invalid projection
+  ⋯.1
+-/
+#guard_msgs in
+run_meta addDecl <| .thmDecl {
+  name := `J.bad, levelParams := [], type := mkConst ``False
+  value := .proj `J 0 (mkApp (mkConst `J.weird) (mkConst ``Bool.true)) }

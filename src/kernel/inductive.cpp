@@ -29,7 +29,7 @@ bool is_non_rec_structure(environment const & env, name const & decl_name) {
     constant_info I = env.get(decl_name);
     if (!I.is_inductive()) return false;
     inductive_val I_val = I.to_inductive_val();
-    return I_val.get_ncnstrs() == 1 && I_val.get_nindices() == 0 && !I_val.is_rec();
+    return I_val.get_ncnstrs() == 1 && I_val.get_nindices() == 0 && !I_val.is_rec() && !I_val.not_structure();
 }
 
 bool is_constructor(environment const & env, name const & n) {

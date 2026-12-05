@@ -15,12 +15,11 @@ def rec (name : Name) (lps : List Name) (type : Expr) (rules : List RecursorRule
 
 /-
 A recursor at another number of level parameters than the block's makes the kernel eta-expand its
-major premise (`to_cnstr_when_structure`). Here that is a proof of a proposition modeled by `True`,
-and its field is of the empty type, so `P.r (P.g ()) = 5` would hold by `rfl` while `P.h ()` proves
-`P.r (P.g ()) = 0`.
+major premise (`to_cnstr_when_structure`) if its type is a structure. Here that would be a proof of a
+proposition modeled by `True`, and its field is of the empty type, so `P.r (P.g ()) = 5` would hold
+by `rfl` while `P.h ()` proves `P.r (P.g ()) = 0`. With no eta in its model (which could not prove
+it), `P` is not a structure, and the major premise is not eta-expanded.
 -/
-/-- error: (kernel) 'P.r' would eta-expand a proof of 'P' into its fields -/
-#guard_msgs in
 run_meta do
   let P := mkConst `P
   let r := rec `P.r [`u] (pi `x P nat) [{ ctor := `P.mk, nfields := 1, rhs := lam `f (mkConst ``Empty) (mkNatLit 5) }]
@@ -39,14 +38,42 @@ run_meta do
       { value := lam `x unit triv, rules := [] },
       { value := lam `x unit (mkApp2 (mkConst ``Eq.refl [1]) nat (mkNatLit 0)), rules := [] }] }
 
-/-
-Out of a proposition, `proj` reads a field that is a proposition at the instance's levels: here
-`a : α` with `α : Sort u`, at `u := 0`, so `Q.g True () |>.1 : False`.
--/
 /--
-error: (kernel) the model of 'Q' must have, unless it is a proposition, a projection for each field and a proof that it computes, and a proof of eta exactly when 'Q' is a proposition or has no indices and is not recursive
+error: (kernel) declaration type mismatch, 'P.five' has type
+  5 = 5
+but it is expected to have type
+  ⋯.r = 5
 -/
 #guard_msgs in
+run_meta addDecl <| .thmDecl {
+  name := `P.five, levelParams := []
+  type := mkApp3 (mkConst ``Eq [1]) nat (mkApp (mkConst `P.r [0]) (mkApp (mkConst `P.g) (mkConst ``PUnit.unit [1]))) (mkNatLit 5)
+  value := mkApp2 (mkConst ``Eq.refl [1]) nat (mkNatLit 5) }
+
+/-
+With eta in its model, a proposition is a structure, and such a recursor would read a data field out
+of a proof.
+-/
+/-- error: (kernel) 'P'.r' would eta-expand a proof of 'P'' into its fields -/
+#guard_msgs in
+run_meta do
+  let P := mkConst `P'
+  let r := rec `P'.r [`u] (pi `x P nat) [{ ctor := `P'.mk, nfields := 1, rhs := lam `n nat (mkNatLit 5) }]
+  addDecl <| .modeledInductDecl {
+    levelParams := [], numParams := 0
+    types := [{ name := `P', type := mkSort 0, ctors := [{ name := `P'.mk, type := pi `n nat P }] }]
+    recursors := [r]
+    typeModels := [{ type := mkConst ``True, ctors := [lam `n nat triv]
+                     eta? := lam `x (mkConst ``True) (lam `motive (mkSort 0)
+                       (lam `h (pi `n nat (.bvar 1)) (mkApp (.bvar 0) (mkNatLit 0)))) }]
+    recursorModels := [{ value := lam `x (mkConst ``True) (mkNatLit 5),
+                         rules := [lam `n nat (mkApp2 (mkConst ``Eq.refl [1]) nat (mkNatLit 5))] }] }
+
+/-
+Out of a proposition, `proj` reads a field that is a proposition at the instance's levels: here
+`a : α` with `α : Sort u`, at `u := 0`, so `Q.g True () |>.1 : False`. With no eta in its model
+(which could not prove it), `Q` is not a structure, and the projection is refused.
+-/
 run_meta do
   let Qu := mkConst `Q [.param `u]
   let g := rec `Q.g [] (pi `β (mkSort 0) (pi `x unit (mkApp (mkConst `Q [0]) (mkConst ``False))))
@@ -58,6 +85,15 @@ run_meta do
     typeModels := [{ type := lam `α (mkSort (.param `u)) (mkConst ``True)
                      ctors := [lam `α (mkSort (.param `u)) (lam `a (.bvar 0) triv)] }]
     recursorModels := [{ value := lam `β (mkSort 0) (lam `x unit triv), rules := [] }] }
+
+/--
+error: (kernel) invalid projection
+  ⋯.1
+-/
+#guard_msgs in
+run_meta addDecl <| .thmDecl {
+  name := `Q.bad, levelParams := [], type := mkConst ``False
+  value := .proj `Q 0 (mkApp2 (mkConst `Q.g) (mkConst ``True) (mkConst ``PUnit.unit [1])) }
 
 /- A major premise must be of an inductive type, not of a type a declared recursor computes. -/
 /-- error: (kernel) the major premise of 'U.bad' is not an inductive type -/

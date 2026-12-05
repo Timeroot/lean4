@@ -319,7 +319,8 @@ structure InductiveVal extends ConstantVal where
 class inductive_val : public object_ref {
 public:
     inductive_val(name const & n, names const & lparams, expr const & type, size_t nparams,
-                  size_t nindices, names const & all, names const & cnstrs, size_t nnested, bool is_rec, bool is_unsafe, bool is_reflexive);
+                  size_t nindices, names const & all, names const & cnstrs, size_t nnested, bool is_rec, bool is_unsafe, bool is_reflexive,
+                  bool not_structure = false);
     inductive_val(inductive_val const & other):object_ref(other) {}
     inductive_val(inductive_val && other) noexcept:object_ref(std::move(other)) {}
     inductive_val & operator=(inductive_val const & other) { object_ref::operator=(other); return *this; }
@@ -334,6 +335,7 @@ public:
     bool is_rec() const;
     bool is_unsafe() const;
     bool is_reflexive() const;
+    bool not_structure() const;
 };
 
 /*

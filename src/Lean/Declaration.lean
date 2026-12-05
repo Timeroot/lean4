@@ -424,12 +424,17 @@ structure InductiveVal extends ConstantVal where
   Section 2.2, Definition 3
   -/
   isReflexive : Bool
+  /--
+  A type with one constructor that is nevertheless not a structure: `proj` and structure eta do not
+  apply to it. Only a modeled inductive type (a quotient, say) can be one.
+  -/
+  notStructure : Bool := false
 
   deriving Inhabited, BEq
 
 @[export lean_mk_inductive_val]
 def mkInductiveValEx (name : Name) (levelParams : List Name) (type : Expr) (numParams numIndices : Nat)
-    (all ctors : List Name) (numNested : Nat) (isRec isUnsafe isReflexive : Bool) : InductiveVal := {
+    (all ctors : List Name) (numNested : Nat) (isRec isUnsafe isReflexive notStructure : Bool) : InductiveVal := {
   name := name
   levelParams := levelParams
   type := type
@@ -441,8 +446,10 @@ def mkInductiveValEx (name : Name) (levelParams : List Name) (type : Expr) (numP
   isRec := isRec
   isUnsafe := isUnsafe
   isReflexive := isReflexive
+  notStructure := notStructure
 }
 
+@[export lean_inductive_val_not_structure] def InductiveVal.notStructureEx (v : InductiveVal) : Bool := v.notStructure
 @[export lean_inductive_val_is_rec] def InductiveVal.isRecEx (v : InductiveVal) : Bool := v.isRec
 @[export lean_inductive_val_is_unsafe] def InductiveVal.isUnsafeEx (v : InductiveVal) : Bool := v.isUnsafe
 @[export lean_inductive_val_is_reflexive] def InductiveVal.isReflexiveEx (v : InductiveVal) : Bool := v.isReflexive

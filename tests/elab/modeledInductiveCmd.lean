@@ -7,6 +7,7 @@ their signature, recursors with computation rules, and the model's terms and pro
 * Induction-recursion: a universe of codes `U` with its decoder `El`.
 * Induction-induction: contexts `Ctx` and the types `Ty : Ctx → Type` in them.
 * A structure-like type, with projections and eta, and a proposition with one constructor.
+* A type with one constructor and no projections in its model, which is not a structure.
 * Declarations the command refuses.
 -/
 
@@ -258,6 +259,30 @@ model
   eta Tr := fun _ _ h => h
 
 example (t : Tr) : Tr.elim (motive := fun _ => True) trivial t = trivial := rfl
+
+-- with no projections and no eta, a type with one constructor is not a structure: `Qt.mk` is not
+-- injective
+modeled_inductive Qt (α : Sort u) : Sort u where
+  | mk (a : α) : Qt α
+  recursor lift {β : Sort v} (f : α → β) (h : ∀ a b, f a = f b) (q : Qt α) : β
+    | mk a => f a
+  theorem sound (a b : α) : Qt.mk a = Qt.mk b
+model
+  Qt := fun α => Quot fun (_ _ : α) => True
+  mk := Quot.mk _
+  lift := fun f h => Quot.lift f fun a b _ => h a b
+  sound := fun _ _ => Quot.sound trivial
+  rule lift mk := fun _ _ _ => rfl
+
+/--
+error: Invalid projection: Projections extract constructor fields for one-constructor inductive types. The expression
+  q
+has type `Qt Nat` which is not a one-constructor inductive type.
+-/
+#guard_msgs in
+example (q : Qt Nat) : Nat := q.1
+
+example : Qt.mk 1 = Qt.mk 2 := Qt.sound _ _
 
 -- the parameters are implicit in the constructors unless a binder such as `(α)` says otherwise
 modeled_inductive Two (α : Type) : Type where

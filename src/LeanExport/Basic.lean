@@ -369,7 +369,7 @@ public partial def dumpConstant (c : Name) : M Unit := do
         dumpDeps rule.rhs
 
     let inductiveValsJson ← indVals.mapM <| fun indVal => do
-      pure <| Json.mkObj [
+      let fields : List (String × Json) := [
           ("name", ← dumpName indVal.name),
           ("levelParams", ← dumpUparams indVal.levelParams),
           ("type", ← dumpExpr indVal.type),
@@ -382,6 +382,7 @@ public partial def dumpConstant (c : Name) : M Unit := do
           ("isReflexive", indVal.isReflexive),
           ("isUnsafe", indVal.isUnsafe),
       ]
+      pure <| Json.mkObj (fields ++ if indVal.notStructure then [("notStructure", true)] else [])
     let ctorValsJson ← ctorVals.mapM <| fun ctorVal => do
       pure <| Json.mkObj [
           ("name", ← dumpName ctorVal.name),
