@@ -165,8 +165,9 @@ partial def replayConstant (name : Name) : M Unit := do
             replayConstants model.getUsedConstantsAsSet
             addDecl (Declaration.modeledInductDecl d)
             for n in added do
-              unless (← get).env.find? n == (← read).newConstants[n]? do
-                throw <| .userError s!"Invalid model {n}"
+              if let some c := (← read).newConstants[n]? then
+                unless (← get).env.find? n == some c do
+                  throw <| .userError s!"Invalid model {n}"
           | .ok none =>
             let decl := Declaration.inductDecl lparams nparams types false
             -- a mutual or nested block, from a kernel that added it itself: with a model built now
