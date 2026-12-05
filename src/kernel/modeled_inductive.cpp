@@ -33,6 +33,8 @@ class add_modeled_inductive_fn {
     buffer<recursor_val>         m_recs;
     buffer<inductive_type_model> m_type_models;
     buffer<recursor_model>       m_rec_models;
+    buffer<constant_val>         m_facts;
+    buffer<expr>                 m_fact_models;
     names                        m_all;
     buffer<size_t>               m_nindices;
     buffer<level>                m_result_levels;
@@ -235,6 +237,8 @@ class add_modeled_inductive_fn {
                                                     r.get_nindices(), r.get_nmotives(), r.get_nminors(), r.get_rules(),
                                                     k, m_unsafe)));
         }
+        for (constant_val const & f : m_facts)
+            env.add_core(constant_info(axiom_val(f.get_name(), f.get_lparams(), f.get_type(), m_unsafe)));
         return env;
     }
 
@@ -379,8 +383,10 @@ class add_modeled_inductive_fn {
 
     /** \brief `_model.<first type>`, binding every term of the model: what the declaration rests on,
         for axiom collection to follow, and from which the declaration can be submitted again. Each
-        `let` is named for its role: a type's or constructor's or recursor's model by that constant's
-        name, and `_proj`, `_projEq`, `_eta`, `_rule` for the rest, in the declaration's order. */
+        `let` is named for its role: a type's or constructor's or recursor's or fact's model by that
+        constant's name, and `_proj`, `_projEq`, `_eta`, `_rule` for the rest, in the declaration's
+        order. Each fact `f`, an axiom to the kernel, gets `_model.f := _model.<first type>`, which
+        links it to the model it rests on. */
     void add_model_constant(environment & env) {
         name model_name = mk_model_name(head(m_all));
         if (env.find(model_name)) throw already_declared_exception(env, model_name);
@@ -405,6 +411,11 @@ class add_modeled_inductive_fn {
             terms.push_back(mk_pair(m_recs[k].get_name(), m_rec_models[k].get_value()));
             for (expr const & e : m_rec_models[k].get_rules()) terms.push_back(mk_pair(name("_rule"), e));
         }
+        for (size_t k = 0; k < m_facts.size(); k++) {
+            for (name const & l : m_facts[k].get_lparams())
+                if (std::find(lps.begin(), lps.end(), l) == lps.end()) lps.push_back(l);
+            terms.push_back(mk_pair(m_facts[k].get_name(), m_fact_models[k]));
+        }
         type_checker checker(m_env, m_diag, definition_safety::safe);
         expr value = terms[0].second;
         expr type  = checker.infer(value);
@@ -412,6 +423,13 @@ class add_modeled_inductive_fn {
             value = mk_let(terms[i - 1].first, checker.infer(terms[i - 1].second), terms[i - 1].second, value);
         env.add_core(constant_info(definition_val(model_name, names(lps), type, value, reducibility_hints::mk_opaque(),
                                                   definition_safety::safe, names(model_name, names()))));
+        expr model_const = mk_constant(model_name, lparams_to_levels(names(lps)));
+        for (constant_val const & f : m_facts) {
+            name n = mk_model_name(f.get_name());
+            if (env.find(n)) throw already_declared_exception(env, n);
+            env.add_core(constant_info(definition_val(n, names(lps), type, model_const, reducibility_hints::mk_opaque(),
+                                                      definition_safety::safe, names(n, names()))));
+        }
     }
 
 public:
@@ -433,14 +451,17 @@ public:
         }
         to_buffer(d.get_type_models(), m_type_models);
         to_buffer(d.get_recursor_models(), m_rec_models);
+        to_buffer(d.get_facts(), m_facts);
+        to_buffer(d.get_fact_models(), m_fact_models);
     }
 
     environment operator()() {
         if (m_types.empty()) fail(sstream() << "a modeled inductive declaration must declare a type");
-        if (m_unsafe ? !m_type_models.empty() || !m_rec_models.empty()
-                     : m_type_models.size() != m_types.size() || m_rec_models.size() != m_recs.size())
-            fail(sstream() << "a modeled inductive declaration must have a model for each of its types and recursors, "
-                 "unless it is unsafe, and then none");
+        if (m_unsafe ? !m_type_models.empty() || !m_rec_models.empty() || !m_fact_models.empty()
+                     : m_type_models.size() != m_types.size() || m_rec_models.size() != m_recs.size() ||
+                       m_fact_models.size() != m_facts.size())
+            fail(sstream() << "a modeled inductive declaration must have a model for each of its types, recursors "
+                 "and facts, unless it is unsafe, and then none");
         buffer<name> all;
         for (inductive_type const & t : m_types) all.push_back(t.get_name());
         m_all = names(all);
@@ -461,6 +482,10 @@ public:
             decls.push_back(axiom_val(m_recs[k].get_name(), m_recs[k].get_lparams(), m_recs[k].get_type(), m_unsafe));
             if (!m_unsafe) models.push_back(m_rec_models[k].get_value());
         }
+        for (size_t k = 0; k < m_facts.size(); k++) {
+            decls.push_back(axiom_val(m_facts[k].get_name(), m_facts[k].get_lparams(), m_facts[k].get_type(), m_unsafe));
+            if (!m_unsafe) models.push_back(m_fact_models[k]);
+        }
         environment axiom_env = m_env;
         name_set seen;
         for (axiom_val const & d : decls) {
@@ -477,6 +502,9 @@ public:
             type_checker checker = tc(axiom_env);
             checker.ensure_sort(checker.check(d.get_type(), d.get_lparams()));
         }
+        for (constant_val const & f : m_facts)
+            if (!normalizes_to_zero(sort_of_type(axiom_env, f.get_type())))
+                fail(sstream() << "the fact '" << f.get_name() << "' is not a proposition");
         check_signature(axiom_env);
         if (!m_unsafe) {
             for (size_t i = 0; i < decls.size(); i++)

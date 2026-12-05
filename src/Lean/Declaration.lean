@@ -247,6 +247,14 @@ structure ModeledInductiveDecl where
   /-- One for each member of `recursors`, in order. -/
   recursorModels : List RecursorModel
   /--
+  Propositions about the declared constants that the model proves. The kernel adds each as an
+  `AxiomVal`, recording the block it belongs to as `_model.<fact>`, which axiom collection follows
+  instead of reporting the fact.
+  -/
+  facts : List ConstantVal := []
+  /-- One proof for each member of `facts`, in order, of the fact under the model. -/
+  factModels : List Expr := []
+  /--
   Recorded in each `InductiveVal` with the kernel's own finding (a constructor taking a function into
   the block): for a block with nested occurrences, the kernel's mutual and nested inductive support
   found it among the nested types' constructors too. Nothing in the kernel depends on it.
@@ -268,6 +276,13 @@ type is `first`. Only the kernel declares names under the prefix `_model`.
 -/
 def mkModeledInductiveModelName (first : Name) : Name :=
   (`_model).appendCore first
+
+/--
+Whether the axiom `c` is a fact of a modeled inductive declaration, which the kernel records with
+the constant `_model.c`. Axiom collection follows that constant instead of reporting `c`.
+-/
+def isModeledFact (find? : Name → Option ConstantInfo) (c : Name) : Bool :=
+  (find? (mkModeledInductiveModelName c)).isSome
 
 /-- Declaration object that can be sent to the kernel. -/
 inductive Declaration where
@@ -320,7 +335,10 @@ def Declaration.getNames : Declaration → List Name
   | .inductDecl _ _ types _ => types.flatMap fun t => t.name :: (t.name.appendCore `rec) :: t.ctors.map (·.name)
   | .modeledInductDecl d    =>
     d.types.flatMap (fun t => t.name :: t.ctors.map (·.name)) ++ d.recursors.map (·.name) ++
-      (if d.isUnsafe then [] else (d.types.head?.map (mkModeledInductiveModelName ·.name)).toList)
+      d.facts.map (·.name) ++
+      (if d.isUnsafe then [] else
+        (d.types.head?.map (mkModeledInductiveModelName ·.name)).toList ++
+          d.facts.map (mkModeledInductiveModelName ·.name))
 
 @[specialize] def Declaration.foldExprM {α} {m : Type → Type} [Monad m] (d : Declaration) (f : α → Expr → m α) (a : α) : m α :=
   match d with
@@ -344,6 +362,11 @@ def Declaration.getNames : Declaration → List Name
     for m in d.typeModels do
       a ← f a m.type
       for e in m.ctors ++ m.projs ++ m.projEqs ++ m.eta?.toList do a ← f a e
+    for m in d.recursorModels do
+      a ← f a m.value
+      for e in m.rules do a ← f a e
+    for c in d.facts do a ← f a c.type
+    for e in d.factModels do a ← f a e
     for m in d.recursorModels do
       a ← f a m.value
       for e in m.rules do a ← f a e
@@ -689,21 +712,30 @@ def ModeledInductiveDecl.ofConstants? (find? : Name → Option ConstantInfo) (in
     typeModels := typeModels.push
       { type := tm, ctors := ctorModels.toList, projs := projs.toList, projEqs := projEqs.toList, eta? := etas[0]?
         notStructure := jv.notStructure : InductiveTypeModel }
-  let (recursors, recursorModels) ← recs binds i binds.size #[] #[]
+  let (recursors, recursorModels, iFacts) ← recs binds i binds.size #[] #[]
+  let mut facts := #[]
+  let mut factModels := #[]
+  for (c, proof) in binds.extract iFacts do
+    let some (.axiomInfo v) := find? c | throw s!"'{c}' is not a fact of the model"
+    facts := facts.push v.toConstantVal
+    factModels := factModels.push proof
   return some {
     levelParams := info.levelParams, numParams := info.numParams, types := types.toList
     recursors := recursors.toList, numNested := info.numNested
     typeModels := typeModels.toList, recursorModels := recursorModels.toList
+    facts := facts.toList, factModels := factModels.toList
     isReflexive := info.isReflexive }
 where
   recs (binds : Array (Name × Expr)) (i : Nat) :
-      Nat → Array ModeledRecursor → Array RecursorModel → Except String (Array ModeledRecursor × Array RecursorModel)
-    | 0, rs, ms => pure (rs, ms)
+      Nat → Array ModeledRecursor → Array RecursorModel →
+        Except String (Array ModeledRecursor × Array RecursorModel × Nat)
+    | 0, rs, ms => pure (rs, ms, i)
     | fuel + 1, rs, ms =>
       match binds[i]? with
-      | none => pure (rs, ms)
+      | none => pure (rs, ms, i)
       | some (r, value) => do
-        let some (.recInfo rv) := find? r | throw s!"'{r}' is not a recursor"
+        -- the facts follow the recursors
+        let some (.recInfo rv) := find? r | pure (rs, ms, i)
         let (rules, i') := modelTagged binds `_rule (i + 1)
         recs binds i' fuel (rs.push (.ofRecursorVal rv)) (ms.push { value, rules := rules.toList })
 
