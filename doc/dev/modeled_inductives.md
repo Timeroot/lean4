@@ -14,9 +14,11 @@ Write `σ` for the substitution of each declared constant by its model term, at 
    * **A type that is not a proposition.** The model supplies a projection for each field, and a proof `HEq (projᵢ … (c … fields)) fieldᵢ` for each. If the type also has no indices and the block is not recursive, structure eta and unit-like equality apply, and the model proves `c (proj₀ x) … = x`.
    * **A proposition.** `proj` reads a field that is a proposition at the levels it is used at, which may be a field that is data at other levels. The model proves that the type's proofs are built by its constructor, `∀ params idx x (motive : Prop), (∀ fields, motive) → motive`: a model with proofs no constructor builds (junk) could otherwise give a field of any proposition, `False` included. Proof irrelevance gives the rest.
 
+6. **Theorems.** A theorem (`ModeledInductiveDecl.facts`) is a proposition about the declared constants, with no reduction behaviour. The model proves it under `σ`, and the kernel adds it as an axiom.
+
 `Eq` and `HEq` must have the types of Lean's.
 
-The kernel then adds `_model.<first type>`, a definition whose value `let`-binds every term and proof of the model. Only the kernel declares names under `_model`, as `_nested` was reserved for the auxiliary types of nested inductives, so the constant is always the model of that block. `CollectAxioms` follows it from each type of the block, so `#print axioms` reports the axioms the model rests on (`sorryAx`, `Classical.choice`, a reflection axiom, …) for everything that uses the types.
+The kernel then adds `_model.<first type>`, a definition whose value `let`-binds every term and proof of the model. Only the kernel declares names under `_model`, as `_nested` was reserved for the auxiliary types of nested inductives, so the constant is always the model of that block. `CollectAxioms` follows it from each type of the block, so `#print axioms` reports the axioms the model rests on (`sorryAx`, `Classical.choice`, a reflection axiom, …) for everything that uses the types. For each theorem `f` it adds `_model.f := _model.<first type>`; `CollectAxioms` follows that instead of reporting `f`, as do `#print` (which shows `f` as a theorem) and Lake's axiom check. A theorem states what is neither a constructor nor a computation rule, such as `Quot.sound`, without a recursor over a dummy major premise.
 
 ## Why this is sound
 
@@ -71,11 +73,11 @@ model
   rule El pi := fun _ _ => rfl
 ```
 
-Each item may mention the items before it, and all of the types, which are elaborated first (`type Ty : Ctx → Type` declares another one). A recursor's binders before its colon end with the major premise, after the indices of its type; its motives are its leading binders into a sort from a declared type, and the others are its minor premises. Each part of the model is elaborated against the statement the kernel checks it against, with the declared constants replaced by the parts before it. See `tests/elab/modeledInductiveCmd.lean`.
+A `theorem name : stmt` item declares a theorem, which the model proves by `name := proof`. Each item may mention the items before it, and all of the types, which are elaborated first (`type Ty : Ctx → Type` declares another one). A recursor's binders before its colon end with the major premise, after the indices of its type; its motives are its leading binders into a sort from a declared type, and the others are its minor premises. Each part of the model is elaborated against the statement the kernel checks it against, with the declared constants replaced by the parts before it. See `tests/elab/modeledInductiveCmd.lean`.
 
 ## Checking again
 
-The kernel names the `let`s of `_model.<first type>` for their roles, and `ModeledInductiveDecl.ofConstants?` rebuilds the declaration from stored constants. `Lean.Replay` submits it again with its model; `leanexport` exports the model with its block, so `leanchecker --from-export` checks it. A mutual or nested block added without a model (by a kernel with its own support, as the library's stage0 build was) is checked again with a model built then (`Replay`'s `addInductive?`, which `leanchecker` sets).
+The kernel names the `let`s of `_model.<first type>` for their roles (a theorem's proof by the theorem's name, after the recursors), and `ModeledInductiveDecl.ofConstants?` rebuilds the declaration from stored constants. `Lean.Replay` submits it again with its model; `leanexport` exports the model with its block, so `leanchecker --from-export` checks it. A mutual or nested block added without a model (by a kernel with its own support, as the library's stage0 build was) is checked again with a model built then (`Replay`'s `addInductive?`, which `leanchecker` sets).
 
 ## Plan
 

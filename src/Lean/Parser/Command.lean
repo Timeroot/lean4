@@ -286,7 +286,10 @@ def modeledRecursor := leading_parser
 /-- A further type of a `modeled_inductive` declaration, with the parameters of the first. -/
 def modeledType := leading_parser
   atomic (optional docComment >> nonReservedSymbol "type ") >> ident >> ppIndent declSig
-/-- The term interpreting a type, constructor or recursor of a `modeled_inductive` declaration. -/
+/-- A proposition about the constants of a `modeled_inductive` declaration, which the model proves. -/
+def modeledTheorem := leading_parser
+  atomic (optional docComment >> "theorem ") >> declId >> ppIndent declSig
+/-- The term interpreting a type, constructor, recursor or theorem of a `modeled_inductive` declaration. -/
 def modeledModelConst := leading_parser
   ident >> " := " >> termParser
 /-- The proof of the rule of a recursor for a constructor. -/
@@ -311,11 +314,13 @@ modeled_inductive Quot {α : Sort u} (r : α → α → Prop) : Sort u where
   | mk (r) (a : α) : Quot r
   recursor lift.{v} {β : Sort v} (f : α → β) (h : ∀ a b, r a b → f a = f b) (q : Quot r) : β
     | mk a => f a
+  theorem sound {a b : α} (h : r a b) : Quot.mk r a = Quot.mk r b
 model
   Quot := Model.Q
   mk := Model.mk
   lift := Model.lift
   rule lift mk := Model.lift_mk
+  sound := Model.sound
 ```
 The parameters are implicit in the constructors and recursors unless a binder such as `(r)` makes
 them explicit. A recursor's last binder before its colon is its major premise, preceded by the
@@ -323,16 +328,18 @@ indices of the major premise's type, by its minor premises, and first by its mot
 whose type is a function from one of the declared types into a sort. A rule `| c x₁ … xₙ => rhs`
 binds the constructor's fields, and the motives and minor premises by their names. Further types,
 with the same parameters, are declared by `type T : …`; the constructors and recursors following one
-are in its namespace. A constructor or recursor may mention those declared before it.
+are in its namespace. A constructor or recursor may mention those declared before it. A `theorem`
+states a proposition about them, which the model proves; to the kernel it is an axiom, recorded as
+resting on the model, so that `#print axioms` reports the model's axioms instead.
 
-The model gives a term for each declared constant, a proof `rule r c` of each rule, and for a type
-with one constructor its projections `proj c x`, their computation proofs `proj_eq c x`, and `eta`,
-as `Lean.InductiveTypeModel` describes. Each is elaborated against the type it must have once the
+The model gives a term for each declared constant (a proof, for a theorem), a proof `rule r c` of
+each rule, and for a type with one constructor its projections `proj c x`, their computation proofs
+`proj_eq c x`, and `eta`, as `Lean.InductiveTypeModel` describes. Each is elaborated against the type it must have once the
 declared constants are replaced by their terms.
 -/
 @[builtin_doc] def «modeled_inductive» := leading_parser
   "modeled_inductive " >> recover declId skipUntilWsOrDelim >> ppIndent declSig >> " where" >>
-  many1Indent (ppLine >> (ctor <|> modeledRecursor <|> modeledType)) >>
+  many1Indent (ppLine >> (ctor <|> modeledRecursor <|> modeledType <|> modeledTheorem)) >>
   ppDedent ppLine >> nonReservedSymbol "model" >>
   many1Indent (ppLine >> (modeledModelRule <|> modeledModelProjEq <|> modeledModelProj <|> modeledModelEta <|>
     modeledModelConst))

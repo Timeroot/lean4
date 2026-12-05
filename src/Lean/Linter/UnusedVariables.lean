@@ -231,7 +231,7 @@ builtin_initialize addBuiltinUnusedVariablesIgnoreFn (fun _ stack _ =>
   stack.matches [`null, none, `null, ``Lean.Parser.Command.declSig, none] &&
   (stack[4]? |>.any fun (stx, _) =>
     [``Lean.Parser.Command.modeled_inductive, ``Lean.Parser.Command.modeledRecursor,
-      ``Lean.Parser.Command.modeledType].any (stx.isOfKind ·)))
+      ``Lean.Parser.Command.modeledType, ``Lean.Parser.Command.modeledTheorem].any (stx.isOfKind ·)))
 
 /--
 Definition with foreign definition

@@ -55,7 +55,11 @@ partial def collect
   -- Take constants from the kernel env, which may differ from the elab env for (async) errors.
   match env.checked.get.find? c with
   | some (.axiomInfo v)  =>
-      modify fun s => { s with axioms := s.axioms.insert c }
+      -- a fact of a modeled inductive declaration rests on the model instead
+      if isModeledFact env.checked.get.find? c then
+        collect extFind? (mkModeledInductiveModelName c)
+      else
+        modify fun s => { s with axioms := s.axioms.insert c }
       collectExpr v.type
   | some (.defnInfo v)   => collectExpr v.type *> collectExpr v.value
   | some (.thmInfo v)    => collectExpr v.type *> collectExpr v.value

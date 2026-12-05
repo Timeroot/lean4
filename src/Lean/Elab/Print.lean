@@ -256,7 +256,10 @@ private def printIdCore (sigOnly : Bool) (id : Name) : CommandElabM Unit := do
     match getOriginalConstKind? env id with
     | some .defn => printDefLike sigOnly "def" id us t none (if u then .unsafe else .safe)
     | some .thm => printDefLike sigOnly "theorem" id us t none (if u then .unsafe else .safe)
-    | _  => printAxiomLike "axiom" id us t (if u then .unsafe else .safe)
+    | _  =>
+      -- a fact of a modeled inductive declaration, proved by the model
+      let kind := if isModeledFact env.find? id then "theorem" else "axiom"
+      printAxiomLike kind id us t (if u then .unsafe else .safe)
   | ConstantInfo.defnInfo  { levelParams := us, type := t, value := v, safety := s, .. } => printDefLike sigOnly "def" id us t v s
   | ConstantInfo.thmInfo  { levelParams := us, type := t, value := v, .. } => printDefLike sigOnly "theorem" id us t v
   | ConstantInfo.opaqueInfo  { levelParams := us, type := t, isUnsafe := u, .. } => printAxiomLike "opaque" id us t (if u then .unsafe else .safe)

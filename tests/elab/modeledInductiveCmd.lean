@@ -3,6 +3,7 @@ The `modeled_inductive` command: inductive types admitted by an exhibited model,
 their signature, recursors with computation rules, and the model's terms and proofs.
 
 * An interval, with a path `seg` between its points, which proves function extensionality.
+* Theorems the model proves, which `#print axioms` follows to the model.
 * Induction-recursion: a universe of codes `U` with its decoder `El`.
 * Induction-induction: contexts `Ctx` and the types `Ty : Ctx → Type` in them.
 * A structure-like type, with projections and eta, and a proposition with one constructor.
@@ -13,13 +14,6 @@ universe u v
 
 /-! ## An interval -/
 
-namespace IvModel
-def I : Type := PUnit
-def zero : I := PUnit.unit
-def one : I := PUnit.unit
-def lift {α : Sort u} (a b : α) (_ : a = b) (_ : I) : α := a
-end IvModel
-
 /-- An interval. -/
 modeled_inductive Iv : Type where
   /-- One end. -/
@@ -29,13 +23,14 @@ modeled_inductive Iv : Type where
   recursor lift {α : Sort u} (a b : α) (h : a = b) (i : Iv) : α
     | zero => a
     | one => b
-  recursor seg (_ : PUnit.{1}) : Iv.zero = Iv.one
+  /-- The path between the ends. -/
+  theorem seg : Iv.zero = Iv.one
 model
-  Iv := IvModel.I
-  zero := IvModel.zero
-  one := IvModel.one
-  lift := IvModel.lift
-  seg := fun _ => rfl
+  Iv := PUnit
+  zero := PUnit.unit
+  one := PUnit.unit
+  lift := fun a _ _ _ => a
+  seg := rfl
   rule lift zero := fun _ _ _ => rfl
   rule lift one := fun _ _ h => h
 
@@ -57,10 +52,45 @@ rules:
 example {α : Sort u} (a b : α) (h : a = b) : Iv.lift a b h .one = b := rfl
 
 theorem funext' {α : Sort u} {β : α → Sort v} {f g : (x : α) → β x} (h : ∀ x, f x = g x) : f = g :=
-  congrArg (fun i x => Iv.lift (f x) (g x) (h x) i) (Iv.seg ())
+  congrArg (fun i x => Iv.lift (f x) (g x) (h x) i) Iv.seg
 
 /-- info: 'funext'' does not depend on any axioms -/
 #guard_msgs in #print axioms funext'
+
+/-! ## Theorems the model proves -/
+
+/--
+info: theorem Iv.seg : Iv.zero = Iv.one
+-/
+#guard_msgs in #print Iv.seg
+
+/-- info: 'Iv.seg' does not depend on any axioms -/
+#guard_msgs in #print axioms Iv.seg
+
+-- with parameters, implicit unless a binder such as `(α)` says otherwise, and its own universes
+modeled_inductive Sq (α : Type) : Type where
+  | mk (a : α) : Sq α
+  | pt : Sq α
+  theorem sound.{w} (a b : α) (_ : ULift.{w} Unit) : Sq.mk a = Sq.mk b
+  theorem triv : True = True
+model
+  Sq := fun _ => PUnit
+  mk := fun _ => PUnit.unit
+  pt := PUnit.unit
+  sound := fun _ _ _ => rfl
+  -- a proof with an axiom, which the theorem rests on
+  triv := propext Iff.rfl
+
+/-- info: Sq.sound.{w} {α : Type} (a b : α) : ∀ (x : ULift Unit), Sq.mk a = Sq.mk b -/
+#guard_msgs in #check Sq.sound
+
+theorem uses_triv : True = True := Sq.triv (α := Nat)
+
+/-- info: 'uses_triv' depends on axioms: [propext] -/
+#guard_msgs in #print axioms uses_triv
+
+/-- info: 'Sq.sound' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Sq.sound
 
 /-! ## Induction-recursion: a universe of codes and its decoder -/
 
@@ -252,10 +282,10 @@ modeled_inductive Iv' : Type where
     | zero => a
     | one => b
 model
-  Iv' := IvModel.I
-  zero := IvModel.zero
-  one := IvModel.one
-  lift := IvModel.lift
+  Iv' := PUnit
+  zero := PUnit.unit
+  one := PUnit.unit
+  lift := fun a _ _ _ => a
   rule lift zero := fun _ _ _ => rfl
   rule lift one := fun _ _ h => h
 
@@ -266,11 +296,11 @@ model
 modeled_inductive Iv₁ : Type where
   | zero : Iv₁
   | one : Iv₁
-  recursor seg (_ : PUnit.{1}) : Iv₁.zero = Iv₁.one
+  theorem seg : Iv₁.zero = Iv₁.one
 model
-  Iv₁ := IvModel.I
-  zero := IvModel.zero
-  one := IvModel.one
+  Iv₁ := PUnit
+  zero := PUnit.unit
+  one := PUnit.unit
 
 -- a point that is not of the model's type
 /--
@@ -279,13 +309,13 @@ error: Type mismatch
 has type
   Nat
 but is expected to have type
-  IvModel.I
+  PUnit
 -/
 #guard_msgs in
 modeled_inductive Iv₂ : Type where
   | zero : Iv₂
 model
-  Iv₂ := IvModel.I
+  Iv₂ := PUnit
   zero := (0 : Nat)
 
 -- a rule that does not hold of the model
@@ -305,9 +335,9 @@ modeled_inductive Iv₃ : Type where
     | zero => true
     | one => false
 model
-  Iv₃ := IvModel.I
-  zero := IvModel.zero
-  one := IvModel.one
+  Iv₃ := PUnit
+  zero := PUnit.unit
+  one := PUnit.unit
   toBool := fun _ => true
   rule toBool zero := rfl
   rule toBool one := rfl
@@ -321,8 +351,8 @@ modeled_inductive Iv₄ : Type where
   recursor r (i : Iv₄) : Nat
     | two => 0
 model
-  Iv₄ := IvModel.I
-  zero := IvModel.zero
+  Iv₄ := PUnit
+  zero := PUnit.unit
   r := fun _ => 0
 
 /--
@@ -334,8 +364,8 @@ modeled_inductive Iv₅ : Type where
   recursor r (i : Iv₅) : Nat
     | zero x => 0
 model
-  Iv₅ := IvModel.I
-  zero := IvModel.zero
+  Iv₅ := PUnit
+  zero := PUnit.unit
   r := fun _ => 0
 
 /--
@@ -348,8 +378,8 @@ modeled_inductive Iv₆ : Type where
     | zero => 0
     | zero => 1
 model
-  Iv₆ := IvModel.I
-  zero := IvModel.zero
+  Iv₆ := PUnit
+  zero := PUnit.unit
   r := fun _ => 0
 
 -- the model is in terms of what exists already
@@ -361,7 +391,7 @@ modeled_inductive Iv₇ : Type where
   | zero : Iv₇
 model
   Iv₇ := Iv₇
-  zero := IvModel.zero
+  zero := PUnit.unit
 
 /--
 error: the major premise of a recursor must be of an inductive type, not
@@ -372,6 +402,43 @@ modeled_inductive Iv₈ : Type where
   | zero : Iv₈
   recursor bad (f : Iv₈ → Iv₈) : Nat
 model
-  Iv₈ := IvModel.I
-  zero := IvModel.zero
+  Iv₈ := PUnit
+  zero := PUnit.unit
   bad := fun _ => 0
+
+/--
+error: a theorem of a modeled inductive declaration must be a proposition, not
+  Nat
+-/
+#guard_msgs in
+modeled_inductive Iv₉ : Type where
+  | zero : Iv₉
+  | one : Iv₉
+  theorem n : Nat
+model
+  Iv₉ := PUnit
+  zero := PUnit.unit
+  one := PUnit.unit
+  n := 0
+
+-- a theorem that does not hold of the model
+/--
+error: Type mismatch
+  rfl
+has type
+  true = true
+but is expected to have type
+  true = false
+-/
+#guard_msgs in
+modeled_inductive Iv₁₀ : Type where
+  | zero : Iv₁₀
+  | one : Iv₁₀
+  recursor toBool (i : Iv₁₀) : Bool
+  theorem ne : Iv₁₀.toBool Iv₁₀.zero = Iv₁₀.toBool Iv₁₀.one
+model
+  Iv₁₀ := Bool
+  zero := true
+  one := false
+  toBool := fun b => b
+  ne := (rfl : true = true)

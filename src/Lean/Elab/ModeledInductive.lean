@@ -87,6 +87,8 @@ structure Block where
   /-- The index in `consts` of each type, and of each of its constructors. -/
   types : Array (Nat × Array Nat) := #[]
   recs : Array Recursor := #[]
+  /-- The index in `consts` of each theorem. -/
+  facts : Array Nat := #[]
   obligations : Array Obligation := #[]
 
 def Block.fvars (s : Block) : Array Expr := s.consts.map (·.fvar)
@@ -260,6 +262,23 @@ def elabRecursor (s : Block) (params : Array Expr) (levelNames : List Name) (ns 
   return ({ name, fvar := default, type, ref := stx[2], levelNames, doc? := stx[0].getOptional?.map (⟨·⟩),
             binders := mkNullNode binders },
           { const := 0, numIndices, numMotives, numMinors := numBinders - 1 - numIndices - numMotives })
+
+/-- Elaborate the theorem `stx` (`Lean.Parser.Command.modeledTheorem`) in the namespace `ns`. -/
+def elabFact (params : Array Expr) (levelNames : List Name) (ns : Name) (stx : Syntax) : TermElabM Const :=
+    withRef stx do
+  let ⟨_, name, levelNames, _⟩ ← Term.expandDeclId ns levelNames stx[2] {}
+  withLevelNames levelNames do
+  let (binders, type) := expandDeclSig stx[3]
+  let (updates, binders) := splitParamUpdates (← params.mapM (·.fvarId!.getUserName)) binders.getArgs
+  let type ← elabBinders binders fun xs => do
+    let type ← elabType type
+    synthesizeSyntheticMVarsNoPostponing
+    unless ← isProp type do
+      throwErrorAt stx[3] "a theorem of a modeled inductive declaration must be a proposition, not{indentExpr type}"
+    finish (← mkForallFVars xs type) stx
+  let type := setBinderInfos (← mkForallFVars params type) (← paramBinderInfos params updates).toList
+  return { name, fvar := default, type, ref := stx[2], levelNames, doc? := stx[0].getOptional?.map (⟨·⟩),
+           binders := mkNullNode binders }
 
 /-- Elaborate the rules of the recursor `r` from its syntax `stx`. -/
 def elabRules (s : Block) (k : Nat) (stx : Syntax) : TermElabM Block := do
@@ -464,8 +483,12 @@ def finishDecl (cx : Ctx) (s : Block) : TermElabM Unit := do
   let recursorModels := s.recs.toList.map fun r =>
     let c := s.consts[r.const]!
     { value := values[Key.const c.name]!, rules := r.rules.toList.map (values[Key.rule c.name ·.ctor]!) : RecursorModel }
+  let facts ← s.facts.toList.mapM fun i => do
+    return { name := s.consts[i]!.name, levelParams := levelsOf i, type := ← close s.consts[i]!.type : ConstantVal }
+  let factModels := s.facts.toList.map (values[Key.const s.consts[·]!.name]!)
   addDecl <| .modeledInductDecl {
-    levelParams := blockLevels, numParams := s.numParams, types, recursors, typeModels, recursorModels }
+    levelParams := blockLevels, numParams := s.numParams, types, recursors, typeModels, recursorModels,
+    facts, factModels }
   Lean.compileDecls (types.map (·.name)).toArray
   for c in s.consts do
     unless c.name == cx.declName do addDeclarationRangesFromSyntax c.name c.ref
@@ -478,8 +501,8 @@ def finishDecl (cx : Ctx) (s : Block) : TermElabM Unit := do
 partial def goProjs (cx : Ctx) (j : Nat) (s : Block) : TermElabM Unit := do
   if j < s.types.size then withProjections s j (goProjs cx (j + 1)) else finishDecl cx s
 
-/-- The constructors and recursors, in order, each in the namespace of the type `j` before it; then
-the rules. -/
+/-- The constructors, recursors and theorems, in order, each in the namespace of the type `j` before
+it; then the rules. -/
 partial def goItems (cx : Ctx) (k : Nat) (j : Nat) (s : Block) : TermElabM Unit := do
   if h : k < cx.items.size then
     let item := cx.items[k]
@@ -490,6 +513,10 @@ partial def goItems (cx : Ctx) (k : Nat) (j : Nat) (s : Block) : TermElabM Unit 
       let (j', ns) := ownerOf s j item[3].getId
       let c ← elabCtor s cx.params cx.levelNames j' ns item
       withConst s c fun s i => goItems cx (k + 1) j { s with types := s.types.modify j' fun (t, cs) => (t, cs.push i) }
+    else if item.getKind == ``modeledTheorem then
+      let (_, ns) := ownerOf s j (expandDeclIdCore item[2]).1
+      let c ← elabFact cx.params cx.levelNames ns item
+      withConst s c fun s i => goItems cx (k + 1) j { s with facts := s.facts.push i }
     else
       let (_, ns) := ownerOf s j (expandDeclIdCore item[2]).1
       let (c, r) ← elabRecursor s cx.params cx.levelNames ns item
