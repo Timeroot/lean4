@@ -12,9 +12,9 @@ import Lean
   representative chosen from each class by `Classical.choice`, the same for every member by
   `propext` and the function extensionality above. Its lift computes definitionally.
 
-The quotient has one constructor but is declared not to be a structure (`notStructure`), so the
-kernel neither projects out of it nor applies structure eta, which would make its constructor
-injective.
+The quotient has one constructor, but its model gives no projections or eta, so it is not a structure
+(`notStructure`): the kernel neither projects out of it nor applies structure eta, which would make
+its constructor injective.
 -/
 open Lean
 
@@ -185,7 +185,7 @@ run_meta do
         rules := [{ ctor := `MQuot.mk, nfields := 1, rhs := ← rhs `MQuot.ind.mk }] },
       { name := `MQuot.sound, levelParams := [`u], type := ← t `MQuot.sound
         numIndices := 0, numMotives := 0, numMinors := 0, rules := [] }]
-    typeModels := [{ type := mkConst ``ModelQ.Q u, ctors := [mkConst ``ModelQ.mk u], notStructure := true }]
+    typeModels := [{ type := mkConst ``ModelQ.Q u, ctors := [mkConst ``ModelQ.mk u] }]
     recursorModels := [
       { value := mkConst ``ModelQ.lift uv, rules := [mkConst ``ModelQ.lift_mk uv] },
       { value := mkConst ``ModelQ.ind u, rules := [mkConst ``ModelQ.ind_mk u] },

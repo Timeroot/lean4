@@ -206,7 +206,7 @@ class add_modeled_inductive_fn {
             for (constructor const & c : t.get_cnstrs()) cnstr_names.push_back(constructor_name(c));
             env.add_core(constant_info(inductive_val(t.get_name(), m_lparams, t.get_type(), m_nparams, m_nindices[j],
                                                      m_all, names(cnstr_names), m_nnested, m_rec, m_unsafe, reflexive,
-                                                     !m_unsafe && m_type_models[j].not_structure())));
+                                                     not_structure(j))));
         }
         for (inductive_type const & t : m_types) {
             size_t cidx = 0;
@@ -304,6 +304,18 @@ class add_modeled_inductive_fn {
         }
     }
 
+    /** \brief A type with one constructor is not a structure when its model would have to give projections
+        or eta (see `check_structure`) and gives none. */
+    bool not_structure(size_t j) const {
+        inductive_type const & t = m_types[j];
+        inductive_type_model const & m = m_type_models[j];
+        if (m_unsafe || length(t.get_cnstrs()) != 1 || !is_nil(m.get_projs()) || !is_nil(m.get_proj_eqs()) || m.get_eta())
+            return false;
+        size_t arity = 0;
+        for (expr it = constructor_type(head(t.get_cnstrs())); is_pi(it); it = binding_body(it)) arity++;
+        return arity > m_nparams || normalizes_to_zero(m_result_levels[j]) || (m_nindices[j] == 0 && !m_rec);
+    }
+
     /** \brief `proj` out of a type with one constructor, which the model must justify: see the doc. */
     void check_structure(size_t j) {
         inductive_type const & t = m_types[j];
@@ -311,12 +323,13 @@ class add_modeled_inductive_fn {
         buffer<expr> projs, proj_eqs;
         to_buffer(m.get_projs(), projs);
         to_buffer(m.get_proj_eqs(), proj_eqs);
-        if (length(t.get_cnstrs()) != 1 || m.not_structure()) {
+        if (length(t.get_cnstrs()) != 1) {
             if (!projs.empty() || !proj_eqs.empty() || m.get_eta())
                 fail(sstream() << "the model of '" << t.get_name() << "' has projections, but '" << t.get_name()
-                     << "' is not a structure");
+                     << "' does not have exactly one constructor");
             return;
         }
+        if (not_structure(j)) return;
         bool prop = normalizes_to_zero(m_result_levels[j]);
         flet<local_ctx> save(m_lctx, m_lctx);
         buffer<expr> params, indices;

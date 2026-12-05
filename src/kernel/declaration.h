@@ -284,7 +284,6 @@ public:
         if (is_scalar(o)) return none_expr();
         return some_expr(expr(cnstr_get(o, 0), true));
     }
-    bool not_structure() const;
 };
 typedef list_ref<inductive_type_model> inductive_type_models;
 

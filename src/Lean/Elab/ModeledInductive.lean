@@ -478,11 +478,8 @@ def finishDecl (cx : Ctx) (s : Block) : TermElabM Unit := do
       | .proj c _ | .projEq c _ =>
         if cs.size == 1 && c == s.consts[cs[0]!]!.name && (o.key matches .proj ..) == proj then values[o.key]? else none
       | _ => none
-    let eta? := values[Key.eta T.name]?
     { type := values[Key.const T.name]!, ctors := cs.toList.map (values[Key.const s.consts[·]!.name]!)
-      projs := projs true, projEqs := projs false, eta?
-      -- without projections or eta, a type with one constructor is not a structure
-      notStructure := cs.size == 1 && projs true == [] && projs false == [] && eta?.isNone : InductiveTypeModel }
+      projs := projs true, projEqs := projs false, eta? := values[Key.eta T.name]? : InductiveTypeModel }
   let recursorModels := s.recs.toList.map fun r =>
     let c := s.consts[r.const]!
     { value := values[Key.const c.name]!, rules := r.rules.toList.map (values[Key.rule c.name ·.ctor]!) : RecursorModel }
