@@ -261,6 +261,9 @@ public partial def dumpConstant (c : Name) : M Unit := do
         ("isUnsafe", val.isUnsafe)
       ])
     ]
+    -- a fact of a modeled inductive declaration, with what links it to its model
+    let marker := mkModeledInductiveModelName c
+    if ((← read).env.find? marker).isSome then dumpConstant marker
   | .defnInfo val => do
     dumpDeps val.type
     dumpDeps val.value

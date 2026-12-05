@@ -54,6 +54,15 @@ def isTodo (name : Name) : M Bool := do
   else
     return false
 
+/--
+The first type of the modeled inductive block that `n` is a fact of: the kernel records the fact
+with `_model.n := _model.<first type>`.
+-/
+def factBlock? (n : Name) : M (Option Name) := do
+  let some (.defnInfo m) := (← read).newConstants[mkModeledInductiveModelName n]? | return none
+  let .const model _ := m.value | return none
+  return model.replacePrefix `_model .anonymous
+
 /-- Use the current `Environment` to throw a `Kernel.Exception`. -/
 def throwKernelException (ex : Kernel.Exception) : M Unit := do
   throw <| .userError <| (← ex.toMessageData {} |>.toString)
@@ -75,12 +84,18 @@ The construct the `Declaration` from its stored `ConstantInfo`,
 and add it to the environment.
 -/
 partial def replayConstant (name : Name) : M Unit := do
-  -- a modeled inductive block's model is added with the block (and `replay` checks that it was)
+  -- a modeled inductive block's model and facts are added with the block (and `replay` checks
+  -- that they were)
   if (`_model).isPrefixOf name then
     let first := name.replacePrefix `_model .anonymous
     if let some (.inductInfo info) := (← read).newConstants[first]? then
       if info.all.head? == some first then
         return ← replayConstant first
+    if let some (.axiomInfo _) := (← read).newConstants[first]? then
+      return ← replayConstant first
+  if let some (.axiomInfo _) := (← read).newConstants[name]? then
+    if let some first ← factBlock? name then
+      return ← replayConstant first
   if ← isTodo name then
     let some ci := (← read).newConstants[name]? | unreachable!
     replayConstants ci.getUsedConstantsAsSet
@@ -140,14 +155,18 @@ partial def replayConstant (name : Name) : M Unit := do
           | .ok (some d) =>
             -- submitted again with its model, which the kernel records again
             let modelName := mkModeledInductiveModelName (info.all.head!)
-            modify fun s => { s with remaining := s.remaining.erase modelName, pending := s.pending.erase modelName }
+            let added := modelName :: d.facts.flatMap fun f => [f.name, mkModeledInductiveModelName f.name]
+            for n in added do
+              modify fun s => { s with remaining := s.remaining.erase n, pending := s.pending.erase n }
             let some model := (← read).newConstants[modelName]? | unreachable!
             for r in d.recursors do
               if let some ci := (← read).newConstants[r.name]? then replayConstants ci.getUsedConstantsAsSet
+            for f in d.facts do replayConstants f.type.getUsedConstantsAsSet
             replayConstants model.getUsedConstantsAsSet
             addDecl (Declaration.modeledInductDecl d)
-            unless (← get).env.find? modelName == some model do
-              throw <| .userError s!"Invalid model {modelName}"
+            for n in added do
+              unless (← get).env.find? n == (← read).newConstants[n]? do
+                throw <| .userError s!"Invalid model {n}"
           | .ok none =>
             let decl := Declaration.inductDecl lparams nparams types false
             -- a mutual or nested block, from a kernel that added it itself: with a model built now

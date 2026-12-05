@@ -450,6 +450,8 @@ structure ModeledInductiveDecl where
   numNested : Nat
   typeModels : List InductiveTypeModel
   recursorModels : List RecursorModel
+  facts : List ConstantVal
+  factModels : List Expr
 */
 class modeled_inductive_decl : public object_ref {
     object_ref const & field(unsigned i) const { return cnstr_get_ref(cnstr_get_ref(raw(), 0), i); }
@@ -463,6 +465,8 @@ public:
     nat const & get_nnested() const { return static_cast<nat const &>(field(4)); }
     inductive_type_models const & get_type_models() const { return static_cast<inductive_type_models const &>(field(5)); }
     recursor_models const & get_recursor_models() const { return static_cast<recursor_models const &>(field(6)); }
+    list_ref<constant_val> const & get_facts() const { return static_cast<list_ref<constant_val> const &>(field(7)); }
+    exprs const & get_fact_models() const { return static_cast<exprs const &>(field(8)); }
     bool is_reflexive() const;
     bool is_unsafe() const;
 };
