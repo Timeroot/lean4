@@ -88,7 +88,7 @@ def isRegular : ReducibilityHints → Bool
 
 end ReducibilityHints
 
-/-- Base structure for `AxiomVal`, `DefinitionVal`, `TheoremVal`, `InductiveVal`, `ConstructorVal`, `RecursorVal` and `QuotVal`. -/
+/-- Base structure for `AxiomVal`, `DefinitionVal`, `TheoremVal`, `InductiveVal`, `ConstructorVal` and `RecursorVal`. -/
 structure ConstantVal where
   name : Name
   levelParams : List Name
@@ -293,7 +293,6 @@ inductive Declaration where
   | defnDecl        (val : DefinitionVal)
   | thmDecl         (val : TheoremVal)
   | opaqueDecl      (val : OpaqueVal)
-  | quotDecl
   | mutualDefnDecl  (defns : List DefinitionVal) -- All definitions must be marked as `unsafe` or `partial`
   | inductDecl      (lparams : List Name) (nparams : Nat) (types : List InductiveType) (isUnsafe : Bool)
   | modeledInductDecl (decl : ModeledInductiveDecl)
@@ -321,7 +320,6 @@ def Declaration.getTopLevelNames : Declaration → List Name
   | .defnDecl val           => [val.name]
   | .thmDecl val            => [val.name]
   | .opaqueDecl val         => [val.name]
-  | .quotDecl               => [``Quot]
   | .mutualDefnDecl defns   => defns.map (·.name)
   | .inductDecl _ _ types _ => types.map (·.name)
   | .modeledInductDecl d    => d.types.map (·.name)
@@ -336,7 +334,6 @@ def Declaration.getNames : Declaration → List Name
   | .defnDecl val           => [val.name]
   | .thmDecl val            => [val.name]
   | .opaqueDecl val         => [val.name]
-  | .quotDecl               => [``Quot, ``Quot.mk, ``Quot.lift, ``Quot.ind]
   | .mutualDefnDecl defns   => defns.map (·.name)
   | .inductDecl _ _ types _ => types.flatMap fun t => t.name :: (t.name.appendCore `rec) :: t.ctors.map (·.name)
   | .modeledInductDecl d    =>
@@ -348,7 +345,6 @@ def Declaration.getNames : Declaration → List Name
 
 @[specialize] def Declaration.foldExprM {α} {m : Type → Type} [Monad m] (d : Declaration) (f : α → Expr → m α) (a : α) : m α :=
   match d with
-  | .quotDecl                                        => pure a
   | .axiomDecl { type := type, .. }                  => f a type
   | .defnDecl { type := type, value := value, .. }   => do let a ← f a type; f a value
   | .opaqueDecl { type := type, value := value, .. } => do let a ← f a type; f a value
@@ -528,29 +524,12 @@ where
   | 0, e => e.bindingDomain!.getAppFn.constName!
   | n+1, e => go n e.bindingBody!
 
-inductive QuotKind where
-  | type  -- `Quot`
-  | ctor  -- `Quot.mk`
-  | lift  -- `Quot.lift`
-  | ind   -- `Quot.ind`
-  deriving Inhabited, BEq
-
-structure QuotVal extends ConstantVal where
-  kind : QuotKind
-  deriving Inhabited, BEq
-
-@[export lean_mk_quot_val]
-def mkQuotValEx (name : Name) (levelParams : List Name) (type : Expr) (kind : QuotKind) : QuotVal := {
-  name := name, levelParams := levelParams, type := type, kind := kind
-}
-
 /-- Information associated with constant declarations. -/
 inductive ConstantInfo where
   | axiomInfo    (val : AxiomVal)
   | defnInfo     (val : DefinitionVal)
   | thmInfo      (val : TheoremVal)
   | opaqueInfo   (val : OpaqueVal)
-  | quotInfo     (val : QuotVal)
   | inductInfo   (val : InductiveVal)
   | ctorInfo     (val : ConstructorVal)
   | recInfo      (val : RecursorVal)
@@ -563,7 +542,6 @@ def toConstantVal : ConstantInfo → ConstantVal
   | .axiomInfo    {toConstantVal := d, ..} => d
   | .thmInfo      {toConstantVal := d, ..} => d
   | .opaqueInfo   {toConstantVal := d, ..} => d
-  | .quotInfo     {toConstantVal := d, ..} => d
   | .inductInfo   {toConstantVal := d, ..} => d
   | .ctorInfo     {toConstantVal := d, ..} => d
   | .recInfo      {toConstantVal := d, ..} => d
@@ -573,7 +551,6 @@ def isUnsafe : ConstantInfo → Bool
   | .axiomInfo  v => v.isUnsafe
   | .thmInfo    _ => false
   | .opaqueInfo v => v.isUnsafe
-  | .quotInfo   _ => false
   | .inductInfo v => v.isUnsafe
   | .ctorInfo   v => v.isUnsafe
   | .recInfo    v => v.isUnsafe

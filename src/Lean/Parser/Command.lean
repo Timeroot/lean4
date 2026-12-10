@@ -790,8 +790,6 @@ alternatives.
   "deprecated_syntax " >> ident >> optional (ppSpace >> strLit) >>
     optional (" (" >> nonReservedSymbol "since" >> " := " >> strLit >> ")") >>
     optional Term.matchAlts
-@[builtin_command_parser] def «init_quot»    := leading_parser
-  "init_quot"
 /--
 An internal bootstrapping command that reinterprets a Markdown docstring as Verso.
 -/

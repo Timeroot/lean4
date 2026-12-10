@@ -288,9 +288,6 @@ private partial def elabChoiceAux (choiceStx : Syntax) (i : Nat) : CommandElabM 
 @[builtin_command_elab «universe»] def elabUniverse : CommandElab := fun n => do
   n[1].forArgsM addUnivLevel
 
-@[builtin_command_elab «init_quot»] def elabInitQuot : CommandElab := fun _ => do
-  liftCoreM <| addDecl Declaration.quotDecl
-
 @[builtin_command_elab «docs_to_verso»] def elabDocsToVerso : CommandElab := fun stx => do
   let xs := stx[1].getArgs
   for x in xs do
@@ -574,7 +571,6 @@ open Lean.Parser.Command.InternalSyntax in
     throwIfHasDocString declName
     if let .none ← findDeclarationRangesCore? declName then
       -- this is only relevant for declarations added without a declaration range
-      -- in particular `Quot.mk` et al which are added by `init_quot`
       addDeclarationRangesFromSyntax declName stx id
     runTermElabM fun _ => addDocString declName (mkNullNode #[]) doc
   | _ => throwUnsupportedSyntax

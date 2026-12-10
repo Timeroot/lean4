@@ -421,7 +421,7 @@ where
 def mustEtaExpand (env : Environment) (e : Expr) : Bool :=
   if let .const declName _ := e.getAppFn then
     match env.find? declName with
-    | some (.recInfo ..) | some (.ctorInfo ..) | some (.quotInfo ..) => true
+    | some (.recInfo ..) | some (.ctorInfo ..) => true
     | _ => isCasesOnLike env declName || isNoConfusion env declName ||
            env.isProjectionFn declName || declName == ``Eq.ndrec
   else
@@ -456,7 +456,7 @@ def checkComputable (ref : Name) : M Unit := do
     if ref == `Erased.out then
       throwNamedError lean.dependsOnNoncomputable m!"failed to compile definition: it depends on 'Erased.out', which recovers the value of an erased variable. An erased variable's value is available in specifications such as `invariant` clauses and `assert`s, but not in compiled code. Consider marking the definition as 'noncomputable'."
     throwNamedError lean.dependsOnNoncomputable m!"failed to compile definition, consider marking it as 'noncomputable' because it depends on '{.ofConstName ref}', which is 'noncomputable'"
-  else if getOriginalConstKind? (← getEnv) ref matches some .axiom | some .quot | some .induct | some .thm then
+  else if getOriginalConstKind? (← getEnv) ref matches some .axiom | some .induct | some .thm then
     throwNamedError lean.dependsOnNoncomputable f!"`{ref}` not supported by code generator; consider marking definition as `noncomputable`"
 
 /--

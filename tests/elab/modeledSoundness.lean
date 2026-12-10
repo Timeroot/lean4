@@ -146,5 +146,5 @@ run_meta do
 
 theorem usesEm : True ∨ ¬True := E.em () True
 
-/-- info: 'usesEm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'usesEm' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in #print axioms usesEm

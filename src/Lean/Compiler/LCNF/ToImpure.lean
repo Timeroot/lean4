@@ -211,7 +211,7 @@ partial def lowerLet (decl : LetDecl .pure) (k : Code .pure) : ToImpureM (Code .
         modifyLCtx fun lctx => lctx.addLetDecl decl
         return attachLetDecls spills (.let decl (← lowerNonObjectFields))
     | some (.defnInfo ..) | some (.opaqueInfo ..) => mkFap name irArgs
-    | some (.axiomInfo ..) | .some (.quotInfo ..) | .some (.inductInfo ..) | .some (.thmInfo ..) =>
+    | some (.axiomInfo ..) | .some (.inductInfo ..) | .some (.thmInfo ..) =>
       -- Should have been caught by `ToLCNF`
       throwError f!"ToImpure: unexpected use of noncomputable declaration `{name}`; please report this issue"
     | some (.recInfo ..) =>

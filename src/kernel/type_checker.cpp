@@ -20,7 +20,6 @@ Author: Leonardo de Moura
 #include "kernel/abstract.h"
 #include "kernel/replace_fn.h"
 #include "kernel/for_each_fn.h"
-#include "kernel/quot.h"
 #include "kernel/inductive.h"
 
 namespace lean {
@@ -386,11 +385,6 @@ optional<expr> type_checker::inductive_reduce_recursor(expr const & e, bool chea
 /** \brief Apply normalizer extensions to \c e.
     If `cheap == true`, then we don't perform delta-reduction when reducing major premise. */
 optional<expr> type_checker::reduce_recursor(expr const & e, bool cheap_rec, bool cheap_proj) {
-    if (env().is_quot_initialized()) {
-        if (optional<expr> r = quot_reduce_rec(e, [&](expr const & e) { return whnf(e); })) {
-            return r;
-        }
-    }
     if (optional<expr> r = inductive_reduce_recursor(e, cheap_rec, cheap_proj)) {
         return r;
     }
@@ -531,7 +525,7 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
                     if (is_constant(f))
                         m_diag->record_unfold(const_name(f));
                 }
-                /* iota-reduction and quotient reduction rules */
+                /* iota-reduction */
                 return whnf_core_cached(*r, cheap_rec, cheap_proj, false);
             } else {
                 return e;

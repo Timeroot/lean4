@@ -37,12 +37,6 @@ def Lean.ReducibilityHints.toRec : ReducibilityHints → HintsRec
   | .abbrev => .abbrev
   | .regular n => .regular n.toNat
 
-def Lean.QuotKind.spelling : QuotKind → String
-  | type => "type"
-  | ctor => "ctor"
-  | lift => "lift"
-  | ind => "ind"
-
 def Lean.DefinitionSafety.spelling : DefinitionSafety → String
   | «unsafe» => "unsafe"
   | safe => "safe"
@@ -280,14 +274,6 @@ public partial def dumpConstant (c : Name) : M Unit := do
     let cv ← dumpCV val.toConstantVal
     let value ← dumpExpr val.value
     dumpObj <| .thm cv value (← dumpNames val.all)
-  | .quotInfo _ =>
-    -- Always dump full Quot package in the sensible order
-    dumpConstant ``Eq
-    for c in [`Quot, ``Quot.mk, ``Quot.lift, ``Quot.ind] do
-      let some (.quotInfo val) := (← read).env.find? c
-        | if (← get).ignoreMissing then return else panic! s!"Constant {c} not found in environment."
-      modify fun st => { st with visitedConstants := st.visitedConstants.insert c }
-      dumpObj <| .quot (← dumpCV val.toConstantVal) val.kind.spelling
   | .inductInfo baseIndVal => do
     let mut indVals := #[]
     let mut ctorVals := #[]

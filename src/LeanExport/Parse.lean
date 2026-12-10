@@ -204,15 +204,8 @@ def addDecl : DeclRec → M Unit
   | .opaq cv value isUnsafe all => do
     let cv ← constantVal cv
     addConst cv.name <| .opaqueInfo { cv with value := ← getExpr value, isUnsafe, all := ← getNames all }
-  | .quot cv kind => do
-    let cv ← constantVal cv
-    let kind ← match kind with
-      | "type" => pure .type
-      | "ctor" => pure .ctor
-      | "lift" => pure .lift
-      | "ind" => pure .ind
-      | _ => fail s!"unknown quot kind: {kind}"
-    addConst cv.name <| .quotInfo { cv with kind }
+  -- `Quot` is a modeled inductive type, exported with its block
+  | .quot .. => fail "a built-in quotient is not supported"
   | .ind types ctors recs => do
     types.forM addInductType
     ctors.forM addInductCtor

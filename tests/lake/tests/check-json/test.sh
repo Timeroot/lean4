@@ -26,12 +26,12 @@ if [ "$UNAME" = Linux ]; then
 fi
 match_json '.report.check_axioms.judgement == "success"'
 match_json '.report.check_axioms.output.str.string ==
-  "Uses axioms: propext, Classical.choice, Quot.sound"'
+  "Uses axioms: propext, Classical.choice"'
 match_json '.report.kernel_reports | keys == ["Lean default"]'
 match_json '.report.kernel_reports["Lean default"].judgement == "success"'
 
 # Without `--json`, the output is as before.
-test_status_out 0 'Uses axioms: propext, Classical.choice, Quot.sound' check
+test_status_out 0 'Uses axioms: propext, Classical.choice' check
 match_text 'Lean default kernel accepts the solution' produced.out
 
 # Steps an export stands in for are skipped, and a failed step skips every step after it.

@@ -1,0 +1,6 @@
+'funext' does not depend on any axioms
+'Quot.sound' depends on axioms: [propext, Classical.choice]
+inductive Quot.{u} : {α : Sort u} → (α → α → Prop) → Sort (max 1 u)
+number of parameters: 2
+constructors:
+Quot.mk : {α : Sort u} → (r : α → α → Prop) → α → Quot r

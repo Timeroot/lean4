@@ -94,7 +94,6 @@ partial def collect (c : Name) : M Unit := do
   | some (.defnInfo v)   => collectExpr v.type *> collectExpr v.value
   | some (.thmInfo v)    => collectExpr v.type *> collectExpr v.value
   | some (.opaqueInfo v) => collectExpr v.type *> collectExpr v.value
-  | some (.quotInfo _)   => pure ()
   | some (.ctorInfo v)   => collectExpr v.type *> collect v.induct
   | some (.recInfo v)    => collectExpr v.type *> v.all.forM collect
   | some (.inductInfo v) => do
