@@ -1249,6 +1249,8 @@ private def addAuxRecs (indTypes : List InductiveType) : TermElabM Unit := do
       let auxRecName := indType.name ++ `rec |>.appendIndexAfter i
       let env ← getEnv
       let some const := env.toKernelEnv.find? auxRecName | break
+      -- a modeled declaration has added its auxiliary recursors already
+      if env.containsOnBranch auxRecName then i := i + 1; continue
       let res ← env.addConstAsync auxRecName .recursor
       res.commitConst res.asyncEnv (info? := const)
       res.commitCheckEnv res.asyncEnv

@@ -32,6 +32,9 @@ namespace Replay
 
 structure Context where
   newConstants : Std.HashMap Name ConstantInfo
+  /-- Adds a mutual or nested inductive declaration that was added without a model, building one
+  from the constants listed (replayed first, if they are to be replayed). -/
+  addInductive? : Option (List Name × (Kernel.Environment → Declaration → IO Kernel.Environment))
 
 structure State where
   env : Kernel.Environment
@@ -50,6 +53,15 @@ def isTodo (name : Name) : M Bool := do
     return true
   else
     return false
+
+/--
+The first type of the modeled inductive block that `n` is a fact of: the kernel records the fact
+with `_model.n := _model.<first type>`.
+-/
+def factBlock? (n : Name) : M (Option Name) := do
+  let some (.defnInfo m) := (← read).newConstants[mkModeledInductiveModelName n]? | return none
+  let .const model _ := m.value | return none
+  return model.replacePrefix `_model .anonymous
 
 /-- Use the current `Environment` to throw a `Kernel.Exception`. -/
 def throwKernelException (ex : Kernel.Exception) : M Unit := do
@@ -72,6 +84,18 @@ The construct the `Declaration` from its stored `ConstantInfo`,
 and add it to the environment.
 -/
 partial def replayConstant (name : Name) : M Unit := do
+  -- a modeled inductive block's model and facts are added with the block (and `replay` checks
+  -- that they were)
+  if (`_model).isPrefixOf name then
+    let first := name.replacePrefix `_model .anonymous
+    if let some (.inductInfo info) := (← read).newConstants[first]? then
+      if info.all.head? == some first then
+        return ← replayConstant first
+    if let some (.axiomInfo _) := (← read).newConstants[first]? then
+      return ← replayConstant first
+  if let some (.axiomInfo _) := (← read).newConstants[name]? then
+    if let some first ← factBlock? name then
+      return ← replayConstant first
   if ← isTodo name then
     let some ci := (← read).newConstants[name]? | unreachable!
     replayConstants ci.getUsedConstantsAsSet
@@ -131,7 +155,32 @@ partial def replayConstant (name : Name) : M Unit := do
               hasProjections := val.hasProjections
               hasEta := val.hasEta
               hasLargeElim := val.hasLargeElim }
-          addDecl (Declaration.inductDecl lparams nparams types false)
+          match ModeledInductiveDecl.ofConstants? ((← read).newConstants[·]?) info with
+          | .error msg => throw <| .userError msg
+          | .ok (some d) =>
+            -- submitted again with its model, which the kernel records again
+            let modelName := mkModeledInductiveModelName (info.all.head!)
+            let added := modelName :: d.facts.flatMap fun f => [f.name, mkModeledInductiveModelName f.name]
+            for n in added do
+              modify fun s => { s with remaining := s.remaining.erase n, pending := s.pending.erase n }
+            let some model := (← read).newConstants[modelName]? | unreachable!
+            for r in d.recursors do
+              if let some ci := (← read).newConstants[r.name]? then replayConstants ci.getUsedConstantsAsSet
+            for f in d.facts do replayConstants f.type.getUsedConstantsAsSet
+            replayConstants model.getUsedConstantsAsSet
+            addDecl (Declaration.modeledInductDecl d)
+            for n in added do
+              if let some c := (← read).newConstants[n]? then
+                unless (← get).env.find? n == some c do
+                  throw <| .userError s!"Invalid model {n}"
+          | .ok none =>
+            let decl := Declaration.inductDecl lparams nparams types false
+            -- a mutual or nested block, from a kernel that added it itself: with a model built now
+            if let (some (support, add), true) := ((← read).addInductive?, all.length > 1 || info.numNested > 0) then
+              for c in support do replayConstant c
+              let env ← add (← get).env decl
+              modify fun s => { s with env }
+            else addDecl decl
           -- The kernel computes the remaining fields (`numIndices`, `isRec`, ...) itself;
           -- the stored values must agree with them.
           for val in all do
@@ -193,7 +242,8 @@ Throws a `IO.userError` if the kernel rejects a constant,
 or if there are malformed inductive types, recursors or constructors,
 or if a key of `newConstants` differs from the name of the constant stored under it.
 -/
-public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.Environment) :
+public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.Environment)
+    (addInductive? : Option (List Name × (Kernel.Environment → Declaration → IO Kernel.Environment)) := none) :
     IO Kernel.Environment := do
   for (n, ci) in newConstants.toList do
     -- Constructors and recursors are checked by their own name after replay, so an entry
@@ -207,7 +257,7 @@ public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.E
   let newConstants := newConstants.filter fun _ ci => !ci.isUnsafe && !ci.isPartial
   let remaining : NameSet := newConstants.fold (init := ∅) fun s n _ => s.insert n
   let (_, s) ← StateRefT'.run (s := { env, remaining }) do
-    ReaderT.run (r := { newConstants }) do
+    ReaderT.run (r := { newConstants, addInductive? }) do
       -- The kernel unfolds string literals to `String.ofList [Char.ofNat n, ...]`
       -- (see `string_lit_to_constructor`), so these constants are needed to check any declaration
       -- that reduces a string literal, but `getUsedConstants` does not report them.
@@ -218,6 +268,10 @@ public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.E
         replayConstant n
       checkPostponedConstructors
       checkPostponedRecursors
+  -- none was skipped
+  for n in remaining do
+    unless (s.env.find? n).isSome do
+      throw <| IO.userError s!"'{n}' was not replayed"
   return s.env
 
 end Kernel.Environment

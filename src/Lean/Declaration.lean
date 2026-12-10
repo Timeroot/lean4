@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Expr
 import Init.Data.Ord.UInt
+import Init.While
 import Init.Data.ToString.Macro
 
 public section
@@ -180,6 +181,112 @@ def mkInductiveTypeEx (name : Name) (type : Expr) (ctors : List Constructor)
 @[export lean_inductive_type_has_eta] def InductiveType.hasEtaEx (v : InductiveType) : Bool := v.hasEta
 @[export lean_inductive_type_has_large_elim] def InductiveType.hasLargeElimEx (v : InductiveType) : Bool := v.hasLargeElim
 
+/-- Information for reducing a recursor -/
+structure RecursorRule where
+  /-- Reduction rule for this Constructor -/
+  ctor : Name
+  /-- Number of fields (i.e., without counting inductive datatype parameters) -/
+  nfields : Nat
+  /-- Right hand side of the reduction rule -/
+  rhs : Expr
+  deriving Inhabited, BEq
+
+/--
+How a member of a `ModeledInductiveDecl` is realized by terms of the environment it is added to.
+Every term is closed and has the level parameters of the declaration.
+
+A substitution of these terms (and of `RecursorModel.value`) for the declared constants is what
+the kernel calls the *model*: under it, every declared type must be a type of the substituted term.
+-/
+structure InductiveTypeModel where
+  /-- The carrier: a term of the type former's type. -/
+  type : Expr
+  /-- One term for each constructor, of the constructor's type under the model. -/
+  ctors : List Expr
+  /--
+  For a structure-like type (one constructor, no indices) that is not a proposition: one function
+  for each field, `(params) → (x : type params) → Fᵢ (proj₀ x) … (projᵢ₋₁ x)`.
+  -/
+  projs : List Expr := []
+  /-- For each projection, a proof of `∀ params fields, HEq (projᵢ params (ctor params fields)) fieldᵢ`. -/
+  projEqs : List Expr := []
+  /--
+  For a structure-like type that is not a proposition and not recursive: a proof of
+  `∀ params x, ctor params (proj₀ params x) … = x`. For a proposition with one constructor: a proof
+  that its proofs are built by the constructor, `∀ params idx x (motive : Prop), (∀ fields, motive) → motive`.
+  -/
+  eta? : Option Expr := none
+  deriving Inhabited, BEq
+
+/-- How a recursor of a `ModeledInductiveDecl` is realized. -/
+structure RecursorModel where
+  /-- A term of the recursor's type under the model, with the recursor's level parameters. -/
+  value : Expr
+  /--
+  One proof for each rule of the recursor, with the recursor's level parameters, of the rule's
+  equation under the model: `∀ params motives minors fields, rec … (ctor … fields) = rhs … fields`.
+  -/
+  rules : List Expr
+  deriving Inhabited, BEq
+
+/--
+A recursor of a `ModeledInductiveDecl`: a constant whose computation rules are given. Its parameters
+are the declaration's; the kernel completes it to a `RecursorVal`, deciding K-like reduction itself.
+-/
+structure ModeledRecursor extends ConstantVal where
+  numIndices : Nat
+  numMotives : Nat
+  numMinors : Nat
+  rules : List RecursorRule
+  deriving Inhabited, BEq
+
+/--
+An inductive declaration admitted by a model: the kernel accepts any signature (mutual, nested,
+non-positive, or with members indexed by one another) together with recursors of any shape,
+provided the model realizes them. Once added, the constants are ordinary inductive types,
+constructors and recursors; the model is not consulted again.
+-/
+structure ModeledInductiveDecl where
+  levelParams : List Name
+  numParams : Nat
+  types : List InductiveType
+  /-- The recursors, with their computation rules. -/
+  recursors : List ModeledRecursor
+  /-- The number of auxiliary recursors (over nested occurrences), recorded in each `InductiveVal`. -/
+  numNested : Nat := 0
+  /-- One for each member of `types`, in order. -/
+  typeModels : List InductiveTypeModel
+  /-- One for each member of `recursors`, in order. -/
+  recursorModels : List RecursorModel
+  /--
+  Propositions about the declared constants that the model proves. The kernel adds each as an
+  `AxiomVal`, recording the block it belongs to as `_model.<fact>`, which axiom collection follows
+  instead of reporting the fact.
+  -/
+  facts : List ConstantVal := []
+  /-- One proof for each member of `facts`, in order, of the fact under the model. -/
+  factModels : List Expr := []
+  /-- An unsafe declaration has no model, and its constants are unsafe. -/
+  isUnsafe : Bool := false
+  deriving Inhabited, BEq
+
+@[export lean_modeled_inductive_decl_is_unsafe]
+def ModeledInductiveDecl.isUnsafeEx (d : ModeledInductiveDecl) : Bool := d.isUnsafe
+
+/--
+The constant in which the kernel records the model of a modeled inductive declaration whose first
+type is `first`. Only the kernel declares names under the prefix `_model`.
+-/
+def mkModeledInductiveModelName (first : Name) : Name :=
+  (`_model).appendCore first
+
+/--
+Whether the axiom `c` is a fact of a modeled inductive declaration, which the kernel records with
+the constant `_model.c`. Axiom collection follows that constant instead of reporting `c`.
+-/
+def isModeledFact (find? : Name → Option ConstantInfo) (c : Name) : Bool :=
+  (find? (mkModeledInductiveModelName c)).isSome
+
 /-- Declaration object that can be sent to the kernel. -/
 inductive Declaration where
   | axiomDecl       (val : AxiomVal)
@@ -189,6 +296,7 @@ inductive Declaration where
   | quotDecl
   | mutualDefnDecl  (defns : List DefinitionVal) -- All definitions must be marked as `unsafe` or `partial`
   | inductDecl      (lparams : List Name) (nparams : Nat) (types : List InductiveType) (isUnsafe : Bool)
+  | modeledInductDecl (decl : ModeledInductiveDecl)
   deriving Inhabited, BEq
 
 @[export lean_mk_inductive_decl]
@@ -216,6 +324,7 @@ def Declaration.getTopLevelNames : Declaration → List Name
   | .quotDecl               => [``Quot]
   | .mutualDefnDecl defns   => defns.map (·.name)
   | .inductDecl _ _ types _ => types.map (·.name)
+  | .modeledInductDecl d    => d.types.map (·.name)
 
 /--
 Returns all names to be defined by adding this declaration to the environment. This does not include
@@ -230,6 +339,12 @@ def Declaration.getNames : Declaration → List Name
   | .quotDecl               => [``Quot, ``Quot.mk, ``Quot.lift, ``Quot.ind]
   | .mutualDefnDecl defns   => defns.map (·.name)
   | .inductDecl _ _ types _ => types.flatMap fun t => t.name :: (t.name.appendCore `rec) :: t.ctors.map (·.name)
+  | .modeledInductDecl d    =>
+    d.types.flatMap (fun t => t.name :: t.ctors.map (·.name)) ++ d.recursors.map (·.name) ++
+      d.facts.map (·.name) ++
+      (if d.isUnsafe then [] else
+        (d.types.head?.map (mkModeledInductiveModelName ·.name)).toList ++
+          d.facts.map (mkModeledInductiveModelName ·.name))
 
 @[specialize] def Declaration.foldExprM {α} {m : Type → Type} [Monad m] (d : Declaration) (f : α → Expr → m α) (a : α) : m α :=
   match d with
@@ -243,6 +358,23 @@ def Declaration.getNames : Declaration → List Name
     inductTypes.foldlM (init := a) fun a inductType => do
       let a ← f a inductType.type
       inductType.ctors.foldlM (fun a ctor => f a ctor.type) a
+  | .modeledInductDecl d                             => do
+    let mut a := a
+    for t in d.types do
+      a ← f a t.type
+      for c in t.ctors do a ← f a c.type
+    for r in d.recursors do
+      a ← f a r.type
+      for rule in r.rules do a ← f a rule.rhs
+    for m in d.typeModels do
+      a ← f a m.type
+      for e in m.ctors ++ m.projs ++ m.projEqs ++ m.eta?.toList do a ← f a e
+    for m in d.recursorModels do
+      a ← f a m.value
+      for e in m.rules do a ← f a e
+    for c in d.facts do a ← f a c.type
+    for e in d.factModels do a ← f a e
+    return a
 
 @[inline] def Declaration.forExprM {m : Type → Type} [Monad m] (d : Declaration) (f : Expr → m Unit) : m Unit :=
   d.foldExprM (fun _ a => f a) ()
@@ -341,16 +473,6 @@ def mkConstructorValEx (name : Name) (levelParams : List Name) (type : Expr) (in
 }
 
 @[export lean_constructor_val_is_unsafe] def ConstructorVal.isUnsafeEx (v : ConstructorVal) : Bool := v.isUnsafe
-
-/-- Information for reducing a recursor -/
-structure RecursorRule where
-  /-- Reduction rule for this Constructor -/
-  ctor : Name
-  /-- Number of fields (i.e., without counting inductive datatype parameters) -/
-  nfields : Nat
-  /-- Right hand side of the reduction rule -/
-  rhs : Expr
-  deriving Inhabited, BEq
 
 structure RecursorVal extends ConstantVal where
   /-- List of all inductive datatypes in the mutual declaration that generated this recursor -/
@@ -548,5 +670,77 @@ end ConstantInfo
 
 def mkRecName (declName : Name) : Name :=
   Name.mkStr declName "rec"
+
+/-- `r` as the recursor of a modeled declaration. -/
+def ModeledRecursor.ofRecursorVal (r : RecursorVal) : ModeledRecursor :=
+  { r with }
+
+/-- The `let`s of `e`, named, in order. -/
+private def modelLets : Expr → Array (Name × Expr) → Array (Name × Expr)
+  | .letE n _ v b _, acc => modelLets b (acc.push (n, v))
+  | _, acc => acc
+
+/-- The values of the `let`s named `tag` from position `i` on, and the position after them. -/
+private def modelTagged (binds : Array (Name × Expr)) (tag : Name) (i : Nat) : Array Expr × Nat :=
+  let vs := (binds.extract i).takeWhile (·.1 == tag)
+  (vs.map (·.2), i + vs.size)
+
+/--
+The `ModeledInductiveDecl` that added the inductive block of `info`, rebuilt from the constants
+`find?` gives, if the block was added as one: its model is read off the `let`s of
+`_model.<first type>`, which the kernel names for their roles.
+-/
+def ModeledInductiveDecl.ofConstants? (find? : Name → Option ConstantInfo) (info : InductiveVal) :
+    Except String (Option ModeledInductiveDecl) := do
+  let some first := info.all.head? | return none
+  let some (.defnInfo m) := find? (mkModeledInductiveModelName first) | return none
+  let binds := modelLets m.value #[]
+  let nameAt (i : Nat) : Option Name := binds[i]?.map (·.1)
+  let mut i := 0
+  let mut types := #[]
+  let mut typeModels := #[]
+  for J in info.all do
+    let some (.inductInfo jv) := find? J | throw s!"'{J}' is not an inductive type"
+    unless nameAt i == some J do throw s!"the model of '{J}' is missing"
+    let tm := binds[i]!.2
+    i := i + 1
+    let mut ctors := #[]
+    let mut ctorModels := #[]
+    for c in jv.ctors do
+      let some (.ctorInfo cv) := find? c | throw s!"'{c}' is not a constructor"
+      unless nameAt i == some c do throw s!"the model of '{c}' is missing"
+      ctors := ctors.push { name := c, type := cv.type : Constructor }
+      ctorModels := ctorModels.push binds[i]!.2
+      i := i + 1
+    let (projs, i1) := modelTagged binds `_proj i
+    let (projEqs, i2) := modelTagged binds `_projEq i1
+    let (etas, i3) := modelTagged binds `_eta i2
+    i := i3
+    types := types.push { name := J, type := jv.type, ctors := ctors.toList, isImpredicative := jv.isImpredicative,
+                          isK := jv.isK, hasProjections := jv.hasProjections, hasEta := jv.hasEta,
+                          hasLargeElim := jv.hasLargeElim : InductiveType }
+    typeModels := typeModels.push
+      { type := tm, ctors := ctorModels.toList, projs := projs.toList, projEqs := projEqs.toList, eta? := etas[0]? : InductiveTypeModel }
+  let mut recursors := #[]
+  let mut recursorModels := #[]
+  -- the facts follow the recursors
+  while i < binds.size do
+    let some (.recInfo rv) := find? binds[i]!.1 | break
+    let (rules, i') := modelTagged binds `_rule (i + 1)
+    recursors := recursors.push (ModeledRecursor.ofRecursorVal rv)
+    recursorModels := recursorModels.push { value := binds[i]!.2, rules := rules.toList : RecursorModel }
+    i := i'
+  let mut facts := #[]
+  let mut factModels := #[]
+  for (c, proof) in binds.extract i do
+    let some ci := find? c | throw s!"'{c}', bound in the model, is missing"
+    let .axiomInfo v := ci | throw s!"'{c}' is not a fact of the model"
+    facts := facts.push v.toConstantVal
+    factModels := factModels.push proof
+  return some {
+    levelParams := info.levelParams, numParams := info.numParams, types := types.toList
+    recursors := recursors.toList, numNested := info.numNested
+    typeModels := typeModels.toList, recursorModels := recursorModels.toList
+    facts := facts.toList, factModels := factModels.toList }
 
 end Lean

@@ -37,6 +37,7 @@ public import Lean.Meta.UnificationHint
 public import Lean.Meta.Inductive
 public import Lean.Meta.SizeOf
 public import Lean.Meta.IndPredBelow
+public import Lean.Meta.ModeledInductive
 public import Lean.Meta.Coe
 public import Lean.Meta.CollectFVars
 public import Lean.Meta.GeneralizeVars

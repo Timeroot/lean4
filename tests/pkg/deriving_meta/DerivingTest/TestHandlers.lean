@@ -23,7 +23,8 @@ deriving instance AllGeneralClasses, OtherDataClasses for
   FVarId, MVarId, LevelMVarId, BinderInfo, Literal, Prod, DataValue, KVMap, Level, Expr,
   ConstantVal, AxiomVal, ReducibilityHints, DefinitionSafety, DefinitionVal, TheoremVal, OpaqueVal,
   QuotKind, QuotVal, InductiveVal, ConstructorVal, RecursorRule, RecursorVal, ConstantInfo,
-  Constructor, InductiveType, Declaration, Option, IO.Error, Sigma
+  Constructor, InductiveType, Option, InductiveTypeModel, RecursorModel, ModeledRecursor,
+  ModeledInductiveDecl, Declaration, IO.Error, Sigma
 
 /-!
 ... including the law type classes; although we have to exclude `Data` and `Syntax` because they
@@ -49,7 +50,8 @@ deriving instance OtherLawClasses for
   LevelMVarId, BinderInfo, Literal, Prod, DataValue, KVMap, Level, Expr, ConstantVal, AxiomVal,
   ReducibilityHints, DefinitionSafety, DefinitionVal, TheoremVal, OpaqueVal, QuotKind, QuotVal,
   InductiveVal, ConstructorVal, RecursorRule, RecursorVal, ConstantInfo, Constructor, InductiveType,
-  Declaration, Option, IO.Error, Sigma
+  Option, InductiveTypeModel, RecursorModel, ModeledRecursor, ModeledInductiveDecl, Declaration,
+  IO.Error, Sigma
 
 /-!
 Basic tests: the instances work properly

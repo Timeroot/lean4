@@ -11,6 +11,7 @@ import Lake.Check.Util
 import Init.Data.ToString.Macro
 import Init.Data.Array.QSort
 import Lean.Data.Name
+import Lean.Declaration
 import Std.Data.HashSet
 
 namespace Lake.Check
@@ -48,7 +49,12 @@ where
       | throw s!"Constant not found in solution '{n}'"
 
     if let .axiomInfo info := info then
-      if !(← read).legalAxioms.contains info.name then
+      -- a fact of a modeled inductive declaration rests on its model
+      if Lean.isModeledFact ((← read).solution.constMap[·]?) n then
+        let marker := Lean.mkModeledInductiveModelName n
+        if !(← get).checked.contains marker then
+          modify fun s => { s with worklist := s.worklist.push marker }
+      else if !(← read).legalAxioms.contains info.name then
         throw s!"Illegal axiom detected: '{n}'"
 
     if !(← get).checked.contains n then
@@ -66,7 +72,7 @@ public def usedAxioms (env : LeanExport.ExportedEnv) : Array (Lean.Name × Lean.
       let some info := env.constMap[name]? | continue
       runForUsedConsts info fun ref => do
         -- `runForUsedConsts` reports the constant itself, which is not an incoming reference
-        unless ref == name do
+        unless ref == name || Lean.isModeledFact (env.constMap[·]?) ref do
           if let some (.axiomInfo ..) := env.constMap[ref]? then
             modify fun used => used.alter ref fun
               | some r => some (if name.lt r then name else r)

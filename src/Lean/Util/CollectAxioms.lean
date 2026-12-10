@@ -80,10 +80,13 @@ partial def collect (c : Name) : M Unit := do
     else info?
   match info? with
   | some (.axiomInfo v)  =>
+      -- a fact of a modeled inductive declaration rests on the model instead
+      if isModeledFact env.checked.get.find? c then
+        collect (mkModeledInductiveModelName c)
       -- An imported axiom of another original kind is a declaration whose body is not loaded.
       -- Declarations of the current module rejected by the kernel are such axioms as well, but
       -- there is nothing further to resolve for them.
-      if (env.getModuleIdxFor? c).isSome && !(getOriginalConstKind? env c matches some .axiom) then
+      else if (env.getModuleIdxFor? c).isSome && !(getOriginalConstKind? env c matches some .axiom) then
         modify fun s => { s with unresolved := s.unresolved.insert c }
       else
         modify fun s => { s with axioms := s.axioms.insert c }
@@ -92,9 +95,13 @@ partial def collect (c : Name) : M Unit := do
   | some (.thmInfo v)    => collectExpr v.type *> collectExpr v.value
   | some (.opaqueInfo v) => collectExpr v.type *> collectExpr v.value
   | some (.quotInfo _)   => pure ()
-  | some (.ctorInfo v)   => collectExpr v.type
-  | some (.recInfo v)    => collectExpr v.type
-  | some (.inductInfo v) => collectExpr v.type *> v.ctors.forM collect
+  | some (.ctorInfo v)   => collectExpr v.type *> collect v.induct
+  | some (.recInfo v)    => collectExpr v.type *> v.all.forM collect
+  | some (.inductInfo v) => do
+      collectExpr v.type
+      v.ctors.forM collect
+      -- a modeled inductive type rests on its model, which the kernel records as `_model.<first type>`
+      if let some first := v.all.head? then collect (mkModeledInductiveModelName first)
   | none                 => pure ()
   -- Cache result (sorted for canonical order) and merge back into the saved accumulators
   let s ← get
