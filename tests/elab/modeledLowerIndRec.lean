@@ -269,7 +269,7 @@ example : depth (U.pi (U.pi U.nat fun _ => U.nat) fun _ => U.nat) = 2 := by deci
 
 -- the reflection axiom, through the model; and, through `WellFounded.fix` and `fix_eq`, choice (`Acc`
 -- has no large elimination since lean4#13851) and `Quot.sound` (function extensionality)
-/-- info: 'depth_three' depends on axioms: [mahlo, Classical.choice, Quot.sound] -/
+/-- info: 'depth_three' depends on axioms: [mahlo, Classical.choice] -/
 #guard_msgs in #print axioms depth_three
 
 /--

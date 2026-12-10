@@ -18,7 +18,7 @@ public def runForUsedConsts [Monad m] (info : Lean.ConstantInfo) (f : Lean.Name 
     val.getUsedConstants.forM f
 
   match info with
-  | .axiomInfo .. | .quotInfo .. | .defnInfo .. | .thmInfo .. | .opaqueInfo .. => return ()
+  | .axiomInfo .. | .defnInfo .. | .thmInfo .. | .opaqueInfo .. => return ()
   | .inductInfo info =>
     info.ctors.forM f
     info.all.forM f

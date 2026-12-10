@@ -92,11 +92,6 @@ partial def check (type : Expr) : M Unit := withIncRecDepth do
     | .const declName us =>
       match (← getEnv).find? declName with
       | some (.inductInfo val) => checkInductive type val us args
-      | some (.quotInfo _) =>
-        if declName == ``Quot && args.size == 2 then
-          check args[0]!
-        else
-          throwStuck type
       | _ => throwStuck type
     | _ => throwStuck type
 where

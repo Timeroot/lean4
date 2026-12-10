@@ -603,9 +603,6 @@ public def fmtExport : Fmt := fun
       return Layouts.pseudoApplication #[exportTk, namespaceId, exported]
   | _ => throw .partialFormatter
 
-@[builtin_fmt Lean.Parser.Command.init_quot]
-public def fmtInitQuot : Fmt := fmtAtomic
-
 @[builtin_fmt Lean.Parser.Command.addDocString]
 public def fmtAddDocString : Fmt := fun
   | `(Parser.Command.addDocString| $docComment:docComment add_decl_doc%$addDeclDocTk $id:ident) =>

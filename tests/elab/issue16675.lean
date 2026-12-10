@@ -40,5 +40,5 @@ run_meta show MetaM Unit from do
 /-- error: declaration 'Quot.lift' is stored under the name 'renamed' -/
 #guard_msgs in
 run_meta show MetaM Unit from do
-  let .quotInfo qv ← getConstInfo ``Quot.lift | unreachable!
-  replayWith (some (`renamed, .quotInfo { qv with levelParams := [], type := .const ``False [] }))
+  let .recInfo rv ← getConstInfo ``Quot.lift | unreachable!
+  replayWith (some (`renamed, .recInfo { rv with levelParams := [], type := .const ``False [] }))

@@ -395,7 +395,7 @@ error: failed to compile definition, `withPtrEq` cannot be used at type
   Squash (Nat → Nat)
 because it contains values of type
   Nat → Nat
-which are functions.
+which are functions (in field `a` of constructor `Quot.mk`).
 -/
 #guard_msgs (substring := true) in
 def atSquashFun (a b : Squash (Nat → Nat)) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)

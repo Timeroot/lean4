@@ -67,7 +67,8 @@ private def throwCtorExpected {α} (ident : Option Syntax) : M α := do
   let env ← getEnv
   let mut candidates : Array Name := #[]
   for (c, _) in env.constants do
-    if isPrivateName c then continue
+    -- constructors of the encoding behind a modeled inductive type are not for patterns
+    if isPrivateName c || c.anyS (· == "_enc") then continue
     if !(name.isSuffixOf c) then continue
     if env.isConstructor c || hasMatchPatternAttribute env c then
       candidates := candidates.push c
