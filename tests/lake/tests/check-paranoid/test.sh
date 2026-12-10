@@ -20,7 +20,7 @@ for exe in "${BUNDLED[@]}"; do
   [ -x "$SYSROOT/bin/$exe" ] || bundled=0
 done
 if [ $bundled = 1 ]; then
-  test_status_out 0 'Uses axioms: propext, Classical.choice, Quot.sound' check --paranoid
+  test_status_out 0 'Uses axioms: propext, Classical.choice' check --paranoid
   for kernel in "${KERNELS[@]}" "Lean default"; do
     match_text "$kernel kernel accepts the solution" produced.out
   done
@@ -63,7 +63,7 @@ export LAKE_OVERRIDE_LEAN=true LEAN_SYSROOT="$STUB_SYSROOT"
 
 # `lake check` exports every axiom in scope, used or not, so a checker that polices axioms itself
 # skips the ones not permitted and fails only on a use.
-test_status_out 0 'Uses axioms: propext, Classical.choice, Quot.sound' check --paranoid
+test_status_out 0 'Uses axioms: propext, Classical.choice' check --paranoid
 match_text 'leanchecker-paranoid stub got: --silent --from-export /' produced.out
 # lean4lean and nanoda: disabled until caught up with the kernel renovation
 # match_text 'lean4lean stub got: --import /' produced.out

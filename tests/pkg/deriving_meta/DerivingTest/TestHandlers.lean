@@ -22,7 +22,7 @@ deriving instance AllGeneralClasses, OtherDataClasses for
   List, Data, String.Pos.Raw, Bool, Substring.Raw, SourceInfo, Name, Syntax.Preresolved, Syntax,
   FVarId, MVarId, LevelMVarId, BinderInfo, Literal, Prod, DataValue, KVMap, Level, Expr,
   ConstantVal, AxiomVal, ReducibilityHints, DefinitionSafety, DefinitionVal, TheoremVal, OpaqueVal,
-  QuotKind, QuotVal, InductiveVal, ConstructorVal, RecursorRule, RecursorVal, ConstantInfo,
+  InductiveVal, ConstructorVal, RecursorRule, RecursorVal, ConstantInfo,
   Constructor, InductiveType, Option, InductiveTypeModel, RecursorModel, ModeledRecursor,
   ModeledInductiveDecl, Declaration, IO.Error, Sigma
 
@@ -48,7 +48,7 @@ instance : LawfulFlatten Syntax := sorry
 deriving instance OtherLawClasses for
   List, String.Pos.Raw, Bool, Substring.Raw, SourceInfo, Name, Syntax.Preresolved, FVarId, MVarId,
   LevelMVarId, BinderInfo, Literal, Prod, DataValue, KVMap, Level, Expr, ConstantVal, AxiomVal,
-  ReducibilityHints, DefinitionSafety, DefinitionVal, TheoremVal, OpaqueVal, QuotKind, QuotVal,
+  ReducibilityHints, DefinitionSafety, DefinitionVal, TheoremVal, OpaqueVal,
   InductiveVal, ConstructorVal, RecursorRule, RecursorVal, ConstantInfo, Constructor, InductiveType,
   Option, InductiveTypeModel, RecursorModel, ModeledRecursor, ModeledInductiveDecl, Declaration,
   IO.Error, Sigma

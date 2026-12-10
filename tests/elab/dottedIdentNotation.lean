@@ -27,6 +27,7 @@ Hint: Using one of these would be unambiguous:
   [apply] `Nat.zero`
   [apply] `Vector.zero`
   [apply] `Zero.zero`
+  [apply] `Lean.Interval.zero`
   [apply] `Lean.Level.zero`
   [apply] `Float.Model.UnpackedFloat.zero`
   [apply] `System.Uri.UriEscape.zero`

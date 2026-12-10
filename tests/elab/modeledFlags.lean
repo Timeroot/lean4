@@ -8,6 +8,7 @@ equality transitive (`doc/dev/modeled_inductives.md`):
 * A recursor eliminating an existing proposition, such as `Acc`, into data is refused.
 * A structure with eta eta-expands the major premise of every recursor over it.
 * Each flag the kernel would rely on, and does not hold, is refused.
+* A quotient of a proposition is data, so the lift does not reduce on an arbitrary element.
 -/
 open Lean
 
@@ -154,3 +155,26 @@ run_meta do
                     numMinors := 4, rules := [] }]
     typeModels := [{ type := mkConst ``Unit, ctors := [mkConst ``Unit.unit] }]
     recursorModels := [{ value := mkConst ``Nat.zero, rules := [] }] }
+
+/-! A quotient of a proposition is data, so the lift's rule applies only to `Quot.mk`. -/
+
+def liftP {P : Prop} {R : P → P → Prop} {A : Type} (f : P → A) (H : ∀ a b, R a b → f a = f b) (q : Quot R) : A :=
+  Quot.lift f H q
+
+def eqnMk : Prop := ∀ {P : Prop} {R : P → P → Prop} {A : Type} (f : P → A) (H : ∀ a b, R a b → f a = f b)
+  (q : Quot R) (h : P), liftP f H q = liftP f H (Quot.mk R h)
+def eqnRule : Prop := ∀ {P : Prop} {R : P → P → Prop} {A : Type} (f : P → A) (H : ∀ a b, R a b → f a = f b)
+  (h : P), liftP f H (Quot.mk R h) = f h
+def eqnBoth : Prop := ∀ {P : Prop} {R : P → P → Prop} {A : Type} (f : P → A) (H : ∀ a b, R a b → f a = f b)
+  (q : Quot R) (h : P), liftP f H q = f h
+
+open Meta in
+/-- Whether the kernel identifies the two sides of the equation `∀ xs, lhs = rhs` stated by `n`. -/
+def kernelDefEq (n : Name) : MetaM Bool := do
+  forallTelescope (← getConstInfo n).value! fun xs body => do
+    let some (_, a, b) := body.eq? | throwError "not an equation"
+    ofExceptKernelException <| Kernel.isDefEq (← getEnv) {} (← mkLambdaFVars xs a) (← mkLambdaFVars xs b)
+
+/-- info: (false, true, false) -/
+#guard_msgs in
+#eval return (← kernelDefEq ``eqnMk, ← kernelDefEq ``eqnRule, ← kernelDefEq ``eqnBoth)

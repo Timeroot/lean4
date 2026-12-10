@@ -7,11 +7,11 @@ loaded, from the private data of the imported modules.
 
 public theorem em' (p : Prop) : p ∨ ¬p := Classical.em p
 
-/-- info: 'em'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'em'' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms em'
 
-/-- info: 'Classical.em' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Classical.em' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms Classical.em
 
@@ -23,7 +23,7 @@ public axiom localAx : True
 
 public theorem mixed (p : Prop) : (p ∨ ¬p) ∧ True := ⟨Classical.em p, localAx⟩
 
-/-- info: 'mixed' depends on axioms: [localAx, propext, Classical.choice, Quot.sound] -/
+/-- info: 'mixed' depends on axioms: [localAx, propext, Classical.choice] -/
 #guard_msgs in
 #print axioms mixed
 

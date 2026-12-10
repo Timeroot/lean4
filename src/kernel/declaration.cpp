@@ -67,12 +67,6 @@ extern "C" uint8 lean_opaque_val_is_unsafe(object * v);
 
 bool opaque_val::is_unsafe() const { return lean_opaque_val_is_unsafe(to_obj_arg()); }
 
-extern "C" object * lean_mk_quot_val(object * n, object * lparams, object * type, uint8 k);
-
-quot_val::quot_val(name const & n, names const & lparams, expr const & type, quot_kind k):
-    object_ref(lean_mk_quot_val(n.to_obj_arg(), lparams.to_obj_arg(), type.to_obj_arg(), static_cast<uint8>(k))) {
-}
-
 recursor_rule::recursor_rule(name const & cnstr, size_t nfields, expr const & rhs):
     object_ref(mk_cnstr(0, cnstr, nat(nfields), rhs)) {
 }
@@ -151,7 +145,6 @@ bool declaration::is_unsafe() const {
     case declaration_kind::Theorem:          return false;
     case declaration_kind::Opaque:           return to_opaque_val().is_unsafe();
     case declaration_kind::Inductive:        return inductive_decl(*this).is_unsafe();
-    case declaration_kind::Quot:             return false;
     case declaration_kind::MutualDefinition: return true;
     case declaration_kind::ModeledInductive: return modeled_inductive_decl(*this).is_unsafe();
     }
@@ -238,10 +231,6 @@ constant_info::constant_info(definition_val const & v):
     object_ref(mk_cnstr(static_cast<unsigned>(constant_info_kind::Definition), v)) {
 }
 
-constant_info::constant_info(quot_val const & v):
-    object_ref(mk_cnstr(static_cast<unsigned>(constant_info_kind::Quot), v)) {
-}
-
 constant_info::constant_info(inductive_val const & v):
     object_ref(mk_cnstr(static_cast<unsigned>(constant_info_kind::Inductive), v)) {
 }
@@ -269,7 +258,6 @@ bool constant_info::is_unsafe() const {
     case constant_info_kind::Definition:  return to_definition_val().get_safety() == definition_safety::unsafe;
     case constant_info_kind::Theorem:     return false;
     case constant_info_kind::Opaque:      return to_opaque_val().is_unsafe();
-    case constant_info_kind::Quot:        return false;
     case constant_info_kind::Inductive:   return to_inductive_val().is_unsafe();
     case constant_info_kind::Constructor: return to_constructor_val().is_unsafe();
     case constant_info_kind::Recursor:    return to_recursor_val().is_unsafe();
