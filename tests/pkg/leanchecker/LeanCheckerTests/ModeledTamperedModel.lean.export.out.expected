@@ -1,0 +1,2 @@
+Lean default kernel rejects the solution: while replaying declaration 'Rose':
+(kernel) the model's term for 'Rose.rec.Rose.node' does not have the type it must have

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison, Sebastian Ullrich
 -/
 import Lean.Replay
+import Lean.Meta.ModeledInductive
 import LeanExport.Parse
 
 open Lean
@@ -20,6 +21,7 @@ def checkExport (args : List String) (silent : Bool) : IO UInt32 := do
     let env ← Lean.mkEmptyEnvironment
     try
       discard <| env.toKernelEnv.replay exportEnv.constMap
+        (addInductive? := (Lean.Meta.ModeledInductive.supportConstants, Lean.Meta.ModeledInductive.addInductiveToKernelEnv))
       println "Lean default kernel accepts the solution" silent
       return 0
     catch e =>

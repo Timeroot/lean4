@@ -43,13 +43,28 @@ run_meta do
   replayWith [.ctorInfo { cv with isUnsafe := true, numFields := 99 }]
 
 -- Recursors may be omitted, as the kernel generates them anyway; one marked `unsafe` is ignored.
-run_meta replayWith [] (drop := [``T.rec, ``Tree.rec, `Tree.rec_1])
+run_meta replayWith [] (drop := [``T.rec])
 
 run_meta do
   let .recInfo rv ← getConstInfo ``T.rec | unreachable!
+  replayWith [.recInfo { rv with isUnsafe := true, k := true, rules := [] }]
+
+-- A nested type is modeled, and its recursors are part of its model, so they may not be omitted.
+/--
+error: while replaying declaration 'Tree':
+'Tree.rec', bound in the model, is missing
+-/
+#guard_msgs in
+run_meta replayWith [] (drop := [``Tree.rec, `Tree.rec_1])
+
+/--
+error: while replaying declaration 'Tree':
+'Tree.rec_1', bound in the model, is missing
+-/
+#guard_msgs in
+run_meta do
   let .recInfo rv1 ← getConstInfo `Tree.rec_1 | unreachable!
-  replayWith [.recInfo { rv with isUnsafe := true, k := true, rules := [] },
-    .recInfo { rv1 with isUnsafe := true, rules := [] }]
+  replayWith [.recInfo { rv1 with isUnsafe := true, rules := [] }]
 
 -- The reproducers from the issue, replayed into an empty environment.
 

@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Elab.MutualDef
 public import Lean.Elab.MutualInductive
+public import Lean.Elab.ModeledInductive
 import Lean.Compiler.ExternAttr
 
 public section
@@ -48,7 +49,8 @@ private def isNamedDecl (stx : Syntax) : Bool :=
     k == ``Lean.Parser.Command.axiom ||
     k == ``Lean.Parser.Command.inductive ||
     k == ``Lean.Parser.Command.classInductive ||
-    k == ``Lean.Parser.Command.structure
+    k == ``Lean.Parser.Command.structure ||
+    k == ``Lean.Parser.Command.modeled_inductive
 
 /-- Return `true` if `stx` is an `instance` declaration command -/
 private def isInstanceDecl (stx : Syntax) : Bool :=
@@ -181,6 +183,8 @@ def elabDeclaration : CommandElab := fun stx => do
           || declKind == ``Lean.Parser.Command.classInductive
           || declKind == ``Lean.Parser.Command.«structure» then
         elabInductive modifiers decl
+      else if declKind == ``Lean.Parser.Command.«modeled_inductive» then
+        elabModeledInductive modifiers decl
       else
         throwError "unexpected declaration"
 
