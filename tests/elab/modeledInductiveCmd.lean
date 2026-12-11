@@ -8,6 +8,7 @@ their signature, recursors with computation rules, and the model's terms and pro
 * Induction-induction: contexts `Ctx` and the types `Ty : Ctx → Type` in them.
 * A structure-like type, with projections and eta, and a proposition with one constructor.
 * A type with one constructor and no projections in its model, which is not a structure.
+* A quotient in `Sort u`, refused since its `lift` would read a proof.
 * Declarations the command refuses.
 -/
 
@@ -283,6 +284,21 @@ from type
 example (q : Qt Nat) : Nat := q.1
 
 example : Qt.mk 1 = Qt.mk 2 := Qt.sound _ _
+
+-- in `Sort u` a quotient of a proposition is a proposition, so `lift` would read a proof
+/--
+error: (kernel) 'Qs.lift' eliminates 'Qs' into data, but 'Qs' can be a proposition and does not have large elimination
+-/
+#guard_msgs in
+modeled_inductive Qs (α : Sort u) : Sort u where
+  | mk (a : α) : Qs α
+  recursor lift {β : Sort v} (f : α → β) (h : ∀ a b, f a = f b) (q : Qs α) : β
+    | mk a => f a
+model
+  Qs := fun α => α
+  mk := fun a => a
+  lift := fun f _ => f
+  rule lift mk := fun _ _ _ => rfl
 
 -- the parameters are implicit in the constructors unless a binder such as `(α)` says otherwise
 modeled_inductive Two (α : Type) : Type where
