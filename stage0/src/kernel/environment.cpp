@@ -103,9 +103,16 @@ void check_no_loose_bvars (environment const & env, expr const & e) {
         throw kernel_exception(env, "type checker does not support loose bound variables, replace them with free variables before invoking it");
 }
 
+/* The prefix under which the kernel records the models of modeled inductive declarations. */
+static name * g_model = nullptr;
+
+name mk_model_name(name const & first) { return *g_model + first; }
+
 static void check_name(environment const & env, name const & n) {
     if (env.find(n))
         throw already_declared_exception(env, n);
+    if (is_prefix_of(*g_model, n))
+        throw kernel_exception(env, sstream() << "invalid declaration '" << n << "', it uses the reserved prefix '" << *g_model << "'");
 }
 
 void environment::check_name(name const & n) const {
@@ -281,6 +288,7 @@ environment environment::add(declaration const & d, bool check) const {
     case declaration_kind::MutualDefinition: return add_mutual(d, check);
     case declaration_kind::Quot:             return add_quot();
     case declaration_kind::Inductive:        return add_inductive(d);
+    case declaration_kind::ModeledInductive: return add_modeled_inductive(d);
     }
     lean_unreachable();
 }
@@ -307,8 +315,11 @@ extern "C" LEAN_EXPORT object * lean_add_decl_without_checking(object * env, obj
 }
 
 void initialize_environment() {
+    g_model = new name("_model");
+    mark_persistent(g_model->raw());
 }
 
 void finalize_environment() {
+    delete g_model;
 }
 }
