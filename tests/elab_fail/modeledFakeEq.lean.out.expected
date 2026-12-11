@@ -1,0 +1,1 @@
+modeledFakeEq.lean:13:0-19:29: error: (kernel) invalid name 'Eq' in a modeled inductive declaration
