@@ -777,7 +777,7 @@ lean_object* v_val_206_;
 v_val_206_ = lean_ctor_get(v___x_205_, 0);
 lean_inc(v_val_206_);
 lean_dec_ref_known(v___x_205_, 1);
-if (lean_obj_tag(v_val_206_) == 6)
+if (lean_obj_tag(v_val_206_) == 5)
 {
 uint8_t v___x_207_; lean_object* v___x_208_; lean_object* v___x_209_; 
 lean_dec_ref_known(v_val_206_, 1);

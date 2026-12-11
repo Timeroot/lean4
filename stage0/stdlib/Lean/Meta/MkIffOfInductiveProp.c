@@ -2009,7 +2009,7 @@ goto v_resetjp_567_;
 }
 v_resetjp_567_:
 {
-if (lean_obj_tag(v_val_566_) == 5)
+if (lean_obj_tag(v_val_566_) == 4)
 {
 lean_object* v_val_570_; lean_object* v___x_572_; uint8_t v_isShared_573_; uint8_t v_isSharedCheck_637_; 
 v_val_570_ = lean_ctor_get(v_val_566_, 0);
@@ -12287,7 +12287,7 @@ lean_object* v_a_3800_;
 v_a_3800_ = lean_ctor_get(v___x_3799_, 0);
 lean_inc(v_a_3800_);
 lean_dec_ref_known(v___x_3799_, 1);
-if (lean_obj_tag(v_a_3800_) == 5)
+if (lean_obj_tag(v_a_3800_) == 4)
 {
 lean_object* v_val_3801_; lean_object* v___x_3802_; lean_object* v___x_3803_; lean_object* v___x_3804_; 
 v_val_3801_ = lean_ctor_get(v_a_3800_, 0);

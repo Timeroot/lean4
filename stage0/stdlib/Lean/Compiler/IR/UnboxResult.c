@@ -1064,7 +1064,7 @@ goto v_resetjp_311_;
 }
 v_resetjp_311_:
 {
-if (lean_obj_tag(v_a_310_) == 5)
+if (lean_obj_tag(v_a_310_) == 4)
 {
 lean_object* v_val_314_; uint8_t v_isRec_315_; 
 v_val_314_ = lean_ctor_get(v_a_310_, 0);

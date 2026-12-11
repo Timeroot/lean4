@@ -1140,11 +1140,11 @@ v_resetjp_310_:
 {
 uint8_t v_kind_313_; 
 v_kind_313_ = lean_ctor_get_uint8(v_val_309_, sizeof(void*)*3);
-if (v_kind_313_ == 6)
+if (v_kind_313_ == 5)
 {
 lean_object* v___x_314_; 
 v___x_314_ = l_Lean_AsyncConstantInfo_toConstantInfo(v_val_309_);
-if (lean_obj_tag(v___x_314_) == 6)
+if (lean_obj_tag(v___x_314_) == 5)
 {
 lean_object* v_val_315_; lean_object* v___x_317_; uint8_t v_isShared_318_; uint8_t v_isSharedCheck_325_; 
 v_val_315_ = lean_ctor_get(v___x_314_, 0);

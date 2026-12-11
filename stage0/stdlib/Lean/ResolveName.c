@@ -6284,8 +6284,8 @@ if (v___x_2317_ == 0)
 {
 lean_object* v___x_2318_; 
 lean_inc(v_toPure_2310_);
-lean_dec(v_toBind_2309_);
 lean_dec_ref_known(v_x_2307_, 4);
+lean_dec(v_toBind_2309_);
 lean_dec_ref(v_inst_2306_);
 lean_dec_ref(v_inst_2305_);
 lean_dec_ref(v_inst_2304_);

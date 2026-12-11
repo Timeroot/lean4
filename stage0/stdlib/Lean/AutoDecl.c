@@ -276,7 +276,7 @@ goto v_resetjp_105_;
 }
 v_resetjp_105_:
 {
-if (lean_obj_tag(v_val_104_) == 5)
+if (lean_obj_tag(v_val_104_) == 4)
 {
 lean_object* v___x_109_; uint8_t v_isShared_110_; uint8_t v_isSharedCheck_139_; 
 lean_del_object(v___x_106_);
@@ -669,7 +669,7 @@ lean_object* v_val_181_;
 v_val_181_ = lean_ctor_get(v___x_180_, 0);
 lean_inc(v_val_181_);
 lean_dec_ref_known(v___x_180_, 1);
-if (lean_obj_tag(v_val_181_) == 5)
+if (lean_obj_tag(v_val_181_) == 4)
 {
 lean_object* v___x_183_; uint8_t v_isShared_184_; uint8_t v_isSharedCheck_195_; 
 v_isSharedCheck_195_ = !lean_is_exclusive(v_val_181_);

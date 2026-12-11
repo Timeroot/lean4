@@ -1793,7 +1793,7 @@ goto v_resetjp_514_;
 }
 v_resetjp_514_:
 {
-if (lean_obj_tag(v_a_513_) == 5)
+if (lean_obj_tag(v_a_513_) == 4)
 {
 uint8_t v___x_517_; lean_object* v___x_518_; lean_object* v___x_520_; 
 lean_dec_ref_known(v_a_513_, 1);

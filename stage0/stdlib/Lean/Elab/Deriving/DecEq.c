@@ -3066,11 +3066,11 @@ v_val_1076_ = lean_ctor_get(v___x_1075_, 0);
 lean_inc(v_val_1076_);
 lean_dec_ref_known(v___x_1075_, 1);
 v_kind_1077_ = lean_ctor_get_uint8(v_val_1076_, sizeof(void*)*3);
-if (v_kind_1077_ == 6)
+if (v_kind_1077_ == 5)
 {
 lean_object* v___x_1078_; 
 v___x_1078_ = l_Lean_AsyncConstantInfo_toConstantInfo(v_val_1076_);
-if (lean_obj_tag(v___x_1078_) == 6)
+if (lean_obj_tag(v___x_1078_) == 5)
 {
 lean_object* v_val_1079_; lean_object* v___x_1081_; uint8_t v_isShared_1082_; uint8_t v_isSharedCheck_1086_; 
 lean_dec(v_constName_1056_);
@@ -13439,7 +13439,7 @@ goto v_resetjp_5479_;
 }
 v_resetjp_5479_:
 {
-if (lean_obj_tag(v_a_5478_) == 6)
+if (lean_obj_tag(v_a_5478_) == 5)
 {
 lean_object* v_val_5482_; lean_object* v_numFields_5483_; uint8_t v___x_5484_; lean_object* v___x_5485_; lean_object* v___x_5487_; 
 v_val_5482_ = lean_ctor_get(v_a_5478_, 0);
@@ -13596,7 +13596,7 @@ goto v_resetjp_5515_;
 }
 v_resetjp_5515_:
 {
-if (lean_obj_tag(v_a_5514_) == 5)
+if (lean_obj_tag(v_a_5514_) == 4)
 {
 lean_object* v_val_5518_; lean_object* v_toConstantVal_5519_; lean_object* v_numParams_5520_; lean_object* v_numIndices_5521_; lean_object* v_ctors_5522_; uint8_t v_isRec_5523_; uint8_t v_isUnsafe_5524_; lean_object* v_type_5525_; uint8_t v___x_5526_; 
 v_val_5518_ = lean_ctor_get(v_a_5514_, 0);

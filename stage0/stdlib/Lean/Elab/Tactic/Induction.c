@@ -29018,7 +29018,7 @@ lean_object* v_val_10447_;
 v_val_10447_ = lean_ctor_get(v___x_10446_, 0);
 lean_inc(v_val_10447_);
 lean_dec_ref_known(v___x_10446_, 1);
-if (lean_obj_tag(v_val_10447_) == 5)
+if (lean_obj_tag(v_val_10447_) == 4)
 {
 lean_object* v_val_10448_; lean_object* v___x_10450_; 
 lean_dec(v_a_10393_);

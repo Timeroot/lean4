@@ -5438,7 +5438,7 @@ goto v_resetjp_2042_;
 }
 v_resetjp_2042_:
 {
-if (lean_obj_tag(v_a_2041_) == 6)
+if (lean_obj_tag(v_a_2041_) == 5)
 {
 lean_object* v_val_2045_; lean_object* v___x_2046_; lean_object* v_env_2047_; lean_object* v_toConstantVal_2048_; lean_object* v_induct_2049_; uint8_t v___x_2050_; 
 v_val_2045_ = lean_ctor_get(v_a_2041_, 0);
@@ -12066,8 +12066,8 @@ lean_dec_ref(v___x_4728_);
 lean_dec(v___x_4725_);
 lean_dec(v___x_4717_);
 lean_dec_ref_known(v___x_4712_, 7);
-lean_dec_ref_known(v_name_4676_, 2);
 lean_dec(v_pre_4680_);
+lean_dec_ref_known(v_name_4676_, 2);
 v_a_4753_ = lean_ctor_get(v___x_4731_, 0);
 lean_inc(v_a_4753_);
 lean_dec_ref_known(v___x_4731_, 1);
@@ -12082,8 +12082,8 @@ lean_dec_ref(v___x_4728_);
 lean_dec(v___x_4725_);
 lean_dec(v___x_4717_);
 lean_dec_ref_known(v___x_4712_, 7);
-lean_dec_ref_known(v_name_4676_, 2);
 lean_dec(v_pre_4680_);
+lean_dec_ref_known(v_name_4676_, 2);
 v_a_4754_ = lean_ctor_get(v___x_4729_, 0);
 lean_inc(v_a_4754_);
 lean_dec_ref_known(v___x_4729_, 1);

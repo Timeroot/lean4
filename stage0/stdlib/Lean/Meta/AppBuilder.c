@@ -16422,7 +16422,7 @@ lean_object* v_val_5106_;
 v_val_5106_ = lean_ctor_get(v___x_5105_, 0);
 lean_inc(v_val_5106_);
 lean_dec_ref_known(v___x_5105_, 1);
-if (lean_obj_tag(v_val_5106_) == 5)
+if (lean_obj_tag(v_val_5106_) == 4)
 {
 lean_object* v_val_5107_; lean_object* v___x_5108_; 
 v_val_5107_ = lean_ctor_get(v_val_5106_, 0);
@@ -18265,7 +18265,7 @@ lean_object* v_val_5848_;
 v_val_5848_ = lean_ctor_get(v___x_5845_, 0);
 lean_inc(v_val_5848_);
 lean_dec_ref_known(v___x_5845_, 1);
-if (lean_obj_tag(v_val_5848_) == 5)
+if (lean_obj_tag(v_val_5848_) == 4)
 {
 lean_object* v_val_5849_; lean_object* v_toConstantVal_5850_; lean_object* v_numParams_5851_; lean_object* v_ctors_5852_; lean_object* v_name_5853_; lean_object* v_levelParams_5854_; lean_object* v___x_5855_; lean_object* v_params_5856_; lean_object* v___x_5857_; lean_object* v___f_5858_; lean_object* v___x_5859_; lean_object* v_indices_5860_; lean_object* v___f_5861_; lean_object* v___x_5862_; lean_object* v___x_5863_; lean_object* v___x_5864_; 
 lean_dec(v___f_5826_);

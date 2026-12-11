@@ -6038,7 +6038,7 @@ lean_object* v_env_1876_; lean_object* v___x_1877_; uint8_t v___x_1878_; lean_ob
 v_env_1876_ = lean_ctor_get(v___x_1872_, 0);
 lean_inc_ref(v_env_1876_);
 lean_dec(v___x_1872_);
-lean_inc(v_decl_1867_);
+lean_inc_ref(v_decl_1867_);
 v___x_1877_ = l_Lean_Declaration_getTopLevelNames(v_decl_1867_);
 v___x_1878_ = l_List_any___at___00__private_Lean_Elab_PreDefinition_Basic_0__Lean_Elab_compileDecl_spec__0(v_env_1876_, v___x_1877_);
 v___x_1879_ = l_Lean_compileDecl(v_decl_1867_, v___x_1878_, v_a_1869_, v_a_1870_);
@@ -10729,7 +10729,7 @@ v___jp_3693_:
 {
 if (v_compile_3653_ == 0)
 {
-lean_dec(v___y_3697_);
+lean_dec_ref(v___y_3697_);
 v___y_3682_ = v___y_3694_;
 v___y_3683_ = v___y_3695_;
 v___y_3684_ = v___y_3696_;
@@ -10747,7 +10747,7 @@ uint8_t v___x_3704_;
 v___x_3704_ = l___private_Lean_Elab_PreDefinition_Basic_0__Lean_Elab_shouldGenCodeFor(v___y_3696_);
 if (v___x_3704_ == 0)
 {
-lean_dec(v___y_3697_);
+lean_dec_ref(v___y_3697_);
 v___y_3682_ = v___y_3694_;
 v___y_3683_ = v___y_3695_;
 v___y_3684_ = v___y_3696_;
@@ -11157,7 +11157,7 @@ else
 {
 lean_dec_ref(v___x_3719_);
 lean_dec_ref(v___y_3715_);
-lean_dec(v___y_3710_);
+lean_dec_ref(v___y_3710_);
 lean_dec_ref(v___y_3709_);
 lean_dec_ref(v___y_3708_);
 lean_dec(v___y_3707_);
@@ -11169,7 +11169,7 @@ v___jp_3802_:
 {
 uint8_t v___x_3813_; lean_object* v___x_3814_; 
 v___x_3813_ = 0;
-lean_inc(v_decl_3806_);
+lean_inc_ref(v_decl_3806_);
 v___x_3814_ = l_Lean_addDecl(v_decl_3806_, v___x_3813_, v___y_3811_, v___y_3812_);
 if (lean_obj_tag(v___x_3814_) == 0)
 {
@@ -11211,7 +11211,7 @@ goto v___jp_3706_;
 else
 {
 lean_dec_ref(v___y_3811_);
-lean_dec(v_decl_3806_);
+lean_dec_ref(v_decl_3806_);
 lean_dec_ref(v___y_3805_);
 lean_dec_ref(v___y_3804_);
 lean_dec(v___y_3803_);
@@ -11223,7 +11223,7 @@ return v___x_3815_;
 else
 {
 lean_dec_ref(v___y_3811_);
-lean_dec(v_decl_3806_);
+lean_dec_ref(v_decl_3806_);
 lean_dec_ref(v___y_3805_);
 lean_dec_ref(v___y_3804_);
 lean_dec(v___y_3803_);
@@ -15046,14 +15046,14 @@ v_resetjp_5097_:
 lean_object* v___x_5101_; 
 if (v_isShared_5099_ == 0)
 {
-lean_ctor_set_tag(v___x_5098_, 5);
+lean_ctor_set_tag(v___x_5098_, 4);
 v___x_5101_ = v___x_5098_;
 goto v_reusejp_5100_;
 }
 else
 {
 lean_object* v_reuseFailAlloc_5121_; 
-v_reuseFailAlloc_5121_ = lean_alloc_ctor(5, 1, 0);
+v_reuseFailAlloc_5121_ = lean_alloc_ctor(4, 1, 0);
 lean_ctor_set(v_reuseFailAlloc_5121_, 0, v_a_5096_);
 v___x_5101_ = v_reuseFailAlloc_5121_;
 goto v_reusejp_5100_;

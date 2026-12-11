@@ -1442,11 +1442,11 @@ v_val_383_ = lean_ctor_get(v___x_382_, 0);
 lean_inc(v_val_383_);
 lean_dec_ref_known(v___x_382_, 1);
 v_kind_384_ = lean_ctor_get_uint8(v_val_383_, sizeof(void*)*3);
-if (v_kind_384_ == 7)
+if (v_kind_384_ == 6)
 {
 lean_object* v___x_385_; 
 v___x_385_ = l_Lean_AsyncConstantInfo_toConstantInfo(v_val_383_);
-if (lean_obj_tag(v___x_385_) == 7)
+if (lean_obj_tag(v___x_385_) == 6)
 {
 lean_object* v_val_386_; lean_object* v___x_388_; uint8_t v_isShared_389_; uint8_t v_isSharedCheck_393_; 
 lean_dec(v_constName_365_);
@@ -8127,11 +8127,11 @@ v_val_2930_ = lean_ctor_get(v___x_2929_, 0);
 lean_inc(v_val_2930_);
 lean_dec_ref_known(v___x_2929_, 1);
 v_kind_2931_ = lean_ctor_get_uint8(v_val_2930_, sizeof(void*)*3);
-if (v_kind_2931_ == 6)
+if (v_kind_2931_ == 5)
 {
 lean_object* v___x_2932_; 
 v___x_2932_ = l_Lean_AsyncConstantInfo_toConstantInfo(v_val_2930_);
-if (lean_obj_tag(v___x_2932_) == 6)
+if (lean_obj_tag(v___x_2932_) == 5)
 {
 lean_object* v_val_2933_; lean_object* v___x_2935_; uint8_t v_isShared_2936_; uint8_t v_isSharedCheck_2940_; 
 lean_dec(v_constName_2912_);

@@ -7750,7 +7750,7 @@ lean_object* v_val_2241_;
 v_val_2241_ = lean_ctor_get(v___x_2240_, 0);
 lean_inc(v_val_2241_);
 lean_dec_ref_known(v___x_2240_, 1);
-if (lean_obj_tag(v_val_2241_) == 6)
+if (lean_obj_tag(v_val_2241_) == 5)
 {
 lean_object* v_val_2242_; lean_object* v_toConstantVal_2243_; lean_object* v_numParams_2244_; lean_object* v_numFields_2245_; lean_object* v_nargs_2246_; lean_object* v_dummy_2247_; lean_object* v___x_2248_; lean_object* v___x_2249_; lean_object* v___x_2250_; lean_object* v___x_2251_; lean_object* v___y_2253_; lean_object* v___y_2254_; lean_object* v___y_2255_; lean_object* v___y_2256_; lean_object* v___x_2284_; lean_object* v___x_2285_; uint8_t v___x_2286_; 
 v_val_2242_ = lean_ctor_get(v_val_2241_, 0);

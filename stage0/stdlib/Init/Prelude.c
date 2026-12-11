@@ -42,14 +42,14 @@ LEAN_EXPORT lean_object* l_Eq_ndrec__symm___redArg(lean_object*);
 LEAN_EXPORT lean_object* l_Eq_ndrec__symm___redArg___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Eq_ndrec__symm(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Eq_ndrec__symm___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Quot_liftOn___redArg(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Quot_liftOn(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_namedPattern___redArg(lean_object*);
 LEAN_EXPORT lean_object* l_namedPattern___redArg___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_namedPattern(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_namedPattern___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_sorry(uint8_t);
 LEAN_EXPORT lean_object* l_sorryAx___boxed(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Quot_liftOn___redArg(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Quot_liftOn(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_instInhabitedSort;
 LEAN_EXPORT lean_object* l_Pi_instInhabited___redArg___lam__0(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Pi_instInhabited___redArg(lean_object*);
@@ -1578,62 +1578,62 @@ lean_dec(v_a_83_);
 return v_res_88_;
 }
 }
-LEAN_EXPORT lean_object* l_Quot_liftOn___redArg(lean_object* v_q_89_, lean_object* v_f_90_){
+LEAN_EXPORT lean_object* l_namedPattern___redArg(lean_object* v_a_89_){
 _start:
 {
-lean_object* v___x_91_; 
-v___x_91_ = lean_apply_1(v_f_90_, v_q_89_);
-return v___x_91_;
+lean_inc(v_a_89_);
+return v_a_89_;
 }
 }
-LEAN_EXPORT lean_object* l_Quot_liftOn(lean_object* v_00_u03b1_92_, lean_object* v_00_u03b2_93_, lean_object* v_r_94_, lean_object* v_q_95_, lean_object* v_f_96_, lean_object* v_c_97_){
+LEAN_EXPORT lean_object* l_namedPattern___redArg___boxed(lean_object* v_a_90_){
 _start:
 {
-lean_object* v___x_98_; 
-v___x_98_ = lean_apply_1(v_f_96_, v_q_95_);
-return v___x_98_;
+lean_object* v_res_91_; 
+v_res_91_ = l_namedPattern___redArg(v_a_90_);
+lean_dec(v_a_90_);
+return v_res_91_;
 }
 }
-LEAN_EXPORT lean_object* l_namedPattern___redArg(lean_object* v_a_99_){
+LEAN_EXPORT lean_object* l_namedPattern(lean_object* v_00_u03b1_92_, lean_object* v_x_93_, lean_object* v_a_94_, lean_object* v_h_95_){
 _start:
 {
-lean_inc(v_a_99_);
-return v_a_99_;
+lean_inc(v_a_94_);
+return v_a_94_;
 }
 }
-LEAN_EXPORT lean_object* l_namedPattern___redArg___boxed(lean_object* v_a_100_){
+LEAN_EXPORT lean_object* l_namedPattern___boxed(lean_object* v_00_u03b1_96_, lean_object* v_x_97_, lean_object* v_a_98_, lean_object* v_h_99_){
 _start:
 {
-lean_object* v_res_101_; 
-v_res_101_ = l_namedPattern___redArg(v_a_100_);
-lean_dec(v_a_100_);
-return v_res_101_;
+lean_object* v_res_100_; 
+v_res_100_ = l_namedPattern(v_00_u03b1_96_, v_x_97_, v_a_98_, v_h_99_);
+lean_dec(v_a_98_);
+lean_dec(v_x_97_);
+return v_res_100_;
 }
 }
-LEAN_EXPORT lean_object* l_namedPattern(lean_object* v_00_u03b1_102_, lean_object* v_x_103_, lean_object* v_a_104_, lean_object* v_h_105_){
+LEAN_EXPORT lean_object* l_sorryAx___boxed(lean_object* v_00_u03b1_103_, lean_object* v_synthetic_104_){
 _start:
 {
-lean_inc(v_a_104_);
-return v_a_104_;
+uint8_t v_synthetic_boxed_105_; lean_object* v_res_106_; 
+v_synthetic_boxed_105_ = lean_unbox(v_synthetic_104_);
+v_res_106_ = lean_sorry(v_synthetic_boxed_105_);
+return v_res_106_;
 }
 }
-LEAN_EXPORT lean_object* l_namedPattern___boxed(lean_object* v_00_u03b1_106_, lean_object* v_x_107_, lean_object* v_a_108_, lean_object* v_h_109_){
+LEAN_EXPORT lean_object* l_Quot_liftOn___redArg(lean_object* v_q_107_, lean_object* v_f_108_){
 _start:
 {
-lean_object* v_res_110_; 
-v_res_110_ = l_namedPattern(v_00_u03b1_106_, v_x_107_, v_a_108_, v_h_109_);
-lean_dec(v_a_108_);
-lean_dec(v_x_107_);
-return v_res_110_;
+lean_object* v___x_109_; 
+v___x_109_ = lean_apply_1(v_f_108_, v_q_107_);
+return v___x_109_;
 }
 }
-LEAN_EXPORT lean_object* l_sorryAx___boxed(lean_object* v_00_u03b1_113_, lean_object* v_synthetic_114_){
+LEAN_EXPORT lean_object* l_Quot_liftOn(lean_object* v_00_u03b1_110_, lean_object* v_00_u03b2_111_, lean_object* v_r_112_, lean_object* v_q_113_, lean_object* v_f_114_, lean_object* v_c_115_){
 _start:
 {
-uint8_t v_synthetic_boxed_115_; lean_object* v_res_116_; 
-v_synthetic_boxed_115_ = lean_unbox(v_synthetic_114_);
-v_res_116_ = lean_sorry(v_synthetic_boxed_115_);
-return v_res_116_;
+lean_object* v___x_116_; 
+v___x_116_ = lean_apply_1(v_f_114_, v_q_113_);
+return v___x_116_;
 }
 }
 static lean_object* _init_l_instInhabitedSort(void){
