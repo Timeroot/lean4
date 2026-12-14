@@ -1,6 +1,6 @@
 # Inductive declarations admitted by a model
 
-`Declaration.modeledInductDecl` adds inductive types, constructors and recursors whose shape the kernel does not analyze. In place of the positivity, universe and recursor-generation checks of `inductDecl`, the declaration carries a *model*: a closed term of the current environment for each declared constant, and proofs of the recursors' computation rules. Once accepted, the constants are ordinary `InductiveVal`s, `ConstructorVal`s and `RecursorVal`s. Reduction, `proj`, structure eta and the code that reads them treat them as they treat any other, and the model is not consulted again.
+`Declaration.modeledInductDecl` adds inductive types, constructors and recursors of a wider shape than `inductDecl`'s, with recursors and computation rules stated by the declaration. In place of the kernel's generation of recursors, the declaration carries a *model*: a closed term of the current environment for each declared constant, and proofs of the recursors' computation rules. Once accepted, the constants are ordinary `InductiveVal`s, `ConstructorVal`s and `RecursorVal`s. Reduction, `proj`, structure eta and the code that reads them treat them as they treat any other, and the model is not consulted again.
 
 ## What the kernel checks
 
@@ -35,7 +35,7 @@ The extended theory is therefore consistent relative to the existing one. Nothin
 
 The recursor's shape gives no guarantee of injectivity or of "no junk". For example, a recursor eliminating only into `Prop` holds in a model where a constructor collapses everything to one value. That is why projections and eta need their own proofs.
 
-Normalization is **not** preserved. A non-positive type such as `T` with `c : (T → T) → T` (modeled by `Unit`) admits `(fun t => T.casesOn t fun f => f t) (T.c …)`, whose reduction does not terminate. A rule's right-hand side may also call the recursor at a larger argument. Type checking terms that use such declarations may therefore diverge.
+A model does not make reduction terminate. A non-positive type such as `T` with `c : (T → T) → T` (modeled by `Unit`) admits `(fun t => T.casesOn t fun f => f t) (T.c …)`, whose reduction does not terminate, and a rule's right-hand side could call the recursor at a larger argument. The shape of the declaration is checked for that; see [Termination](#termination).
 
 ## Definitional equality
 
@@ -57,7 +57,18 @@ The flags of each type, with result level `ℓ`:
 
 The types of a declaration agree on being impredicative, K-like and having large elimination. Unlike `inductDecl`, a modeled type may have projections with indices.
 
-These keep confluence and transitivity, not termination (see [Why this is sound](#why-this-is-sound)).
+These keep confluence and transitivity. Termination is kept by the shape below.
+
+## Termination
+
+A declaration that is not unsafe has the shape of an inductive-inductive-recursive definition whose recursion is structural. The kernel checks it without looking at the model:
+
+* **Universes.** Each field's universe is at most its type's, unless the type is impredicative (a flag, above).
+* **Strict positivity.** In a field `(xs : A) → B`, after `whnf`, no declared type occurs in any `A`, and `B` either mentions no declared type, or is a declared type at the declaration's parameters with indices that mention no declared type, or is an existing inductive type whose indices mention no declared type and whose constructors' fields, at its parameters here, are in turn of this form. The declaration's constructors and recursors may occur anywhere.
+* **Structural rules.** In the body of a rule for a constructor `c`, under the binders of the rule's prefix and of `c`'s fields, each occurrence of a recursor of the declaration is applied at least up to its major premise, which is a field of `c`, possibly applied to arguments. A recursor is therefore never passed as a function.
+* **Decoders.** A recursor that occurs in the type of a declared type or constructor, or in a rule of such a recursor, is a decoder. No declared type occurs in the body of a decoder's rule: a universe has no code for itself, as `El u ≡ U` with `d : (El u → U) → U` would give.
+
+An induction-recursive universe, an induction-inductive family, a quotient, and every mutual or nested `inductDecl` have this shape. No proof of normalization for it is known alongside impredicative `Prop`, proof irrelevance and eta; no counterexample is known either. A non-positive type, a rule that recurses on what is not a field, and a decoder into the declaration's own types need `unsafe`. See `tests/elab/modeledTermination.lean`.
 
 ## Mutual and nested inductive types
 
@@ -117,7 +128,6 @@ A checker with its own support for mutual and nested inductive types can ignore 
 
 1. Mutual and nested inductive types outside the kernel: done for stage1; the models use nothing declared after `Syntax`, which a stage2 build needs. Stage2 itself is not yet built.
 2. Induction-induction and induction-recursion in user space, one universe up and in their own universe (with a reflection axiom): the kernel admits them, and the `modeled_inductive` command declares them.
-3. Non-positive types such as `T` with `c : (T → T) → T`, modeled by `Unit`, without `unsafe`.
 
 ### Open questions
 

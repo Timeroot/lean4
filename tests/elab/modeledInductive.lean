@@ -178,7 +178,10 @@ def tSig : Sig :=
     types := [ity `T (mkSort Level.one) [{ name := `T.c, type := .forallE `f (.forallE `x T T .default) T .default }]
                 (hasProjections := true)] }
 
-run_elab do
+-- consistent, but its reduction would not terminate: refused unless unsafe
+/-- error: (kernel) a type of the declaration occurs in a non-positive position in a field of 'T.c' -/
+#guard_msgs in
+run_elab withoutModifyingEnv do
   let recs ← standardRecursors tSig
   let r := recs[0]!
   let σ₀ : Model := {}
@@ -200,21 +203,20 @@ run_elab do
     typeModels := [{ type := tM, ctors := [cM], projs := [projM], projEqs := [projEq] }]
     recursorModels := [{ value := recM, rules := [rulePf] }] }
 
+run_elab do
+  let recs ← standardRecursors tSig
+  addDecl <| .modeledInductDecl {
+    levelParams := [], numParams := 0, types := tSig.types, recursors := recs.map .ofRecursorVal
+    typeModels := [], recursorModels := [], isUnsafe := true }
+
 /-- info: @T.rec : {motive : T → Sort u_1} → ((f : T → T) → motive (T.c f)) → (t : T) → motive t -/
 #guard_msgs in #check @T.rec
 
 -- iota is definitional
-example (f : T → T) : T.rec (motive := fun _ => Nat) (fun _ => 5) (T.c f) = 5 := rfl
+unsafe example (f : T → T) : T.rec (motive := fun _ => Nat) (fun _ => 5) (T.c f) = 5 := rfl
 
--- a genuine inductive type: `T` is not unsafe
-/-- info: false -/
+/-- info: true -/
 #guard_msgs in #eval return (← getConstInfoInduct `T).isUnsafe
-
--- the model's axioms are the type's: `T`'s rule was proved by `funext`
-theorem tRec (f : T → T) : T.rec (motive := fun _ => Nat) (fun _ => 5) (T.c f) = 5 := rfl
-
-/-- info: 'tRec' does not depend on any axioms -/
-#guard_msgs in #print axioms tRec
 
 /-! ## A model proved by `sorry` -/
 
@@ -346,9 +348,10 @@ end
 /-- error: (kernel) the model's term for 'T'.rec.T'.c' does not have the type it must have -/
 #guard_msgs in
 run_elab do
-  let sig : Sig := { tSig with types := tSig.types.map fun t =>
-    { t with name := `T', ctors := t.ctors.map fun c =>
-      { name := `T'.c, type := c.type.replace fun | .const `T _ => some (Lean.mkConst `T') | _ => none } } }
+  let T' := Lean.mkConst `T'
+  let sig : Sig := {
+    levelParams := [], numParams := 0
+    types := [ity `T' (mkSort Level.one) [{ name := `T'.c, type := .forallE `n (Lean.mkConst ``Nat) T' .default }]] }
   let recs ← standardRecursors sig
   let r := recs[0]!
   let tM := Lean.mkConst ``Unit
@@ -356,13 +359,10 @@ run_elab do
   let cM ← elabAt [] (← `(fun _ => ())) (Model.apply σ sig.types[0]!.ctors[0]!.type)
   σ := σ.insert `T'.c ([], cM)
   -- the recursor at the constant `motive ()`: not the minor premise at the field
-  let recM ← elabAt r.levelParams (← `(fun m _ => m id)) (Model.apply σ r.type)
-  let projM ← elabAt [] (← `(fun (_ : Unit) (y : Unit) => y)) (← mkArrow tM (← mkArrow tM tM))
-  let projEq ← elabAt [] (← `(fun (f : Unit → Unit) => heq_of_eq (funext fun _ => rfl)))
-    (← `(∀ (f : Unit → Unit), HEq ((fun (_ : Unit) (y : Unit) => y) ((fun _ => ()) f)) f) >>= (elabTerm · none))
+  let recM ← elabAt r.levelParams (← `(fun m _ => m 0)) (Model.apply σ r.type)
   addDecl <| .modeledInductDecl {
     levelParams := [], numParams := 0, types := sig.types, recursors := recs.map .ofRecursorVal
-    typeModels := [{ type := tM, ctors := [cM], projs := [projM], projEqs := [projEq] }]
+    typeModels := [{ type := tM, ctors := [cM] }]
     recursorModels := [{ value := recM, rules := [← mkConstWithFreshMVarLevels ``True.intro] }] }
 
 -- A type with one constructor not marked as having projections: here `S.mk` is not injective, and
