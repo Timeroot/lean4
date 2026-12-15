@@ -1,6 +1,7 @@
 /-!
 Types nested in a modeled inductive type: in `Quot`, in a function from `Lean.Interval`, and in a
-universe with a code for its parameter.
+universe with a code for its parameter, and in other types that use a parameter in a field's type,
+in an index, or not at all.
 
 * The `inductive` command does not build such a declaration: the recursor it would state over the
   nested `Quot` has no premise that the minor premise respects the relation.
@@ -89,3 +90,110 @@ modeled_inductive T : Type where
 model
   T := Unit
   c := fun _ _ => ()
+
+/-! ## Other nested types
+
+A declared type is followed through the constructors of the type it is nested in, at the parameters
+given. It may not occur in an index, or in a field whose type is not, after `whnf`, a function into
+an inductive type. -/
+
+-- in a proposition: the field is a proof, which no rule reads
+modeled_inductive N₁ : Type where
+  | c (h : Nonempty N₁) : N₁
+model
+  N₁ := Unit
+  c := fun _ => ()
+/-- error: (kernel) a type of the declaration occurs in a non-positive position in a field of 'N₂.c' -/
+#guard_msgs in
+modeled_inductive N₂ : Type where
+  | c (h : Nonempty (N₂ → N₂)) : N₂
+model
+  N₂ := Unit
+  c := fun _ => ()
+-- a recursor into data over the nested proposition
+/--
+error: (kernel) 'N₃.r' eliminates 'Nonempty' into data, but 'Nonempty' can be a proposition and does not have large elimination
+-/
+#guard_msgs in
+modeled_inductive N₃ : Type where
+  | c (h : Nonempty N₃) : N₃
+  recursor r (h : Nonempty N₃) : Nat
+    | intro _ => 0
+model
+  N₃ := Unit
+  c := fun _ => ()
+  r := fun _ => 0
+  rule r intro := fun _ => rfl
+-- `Acc.intro` takes a function from the type
+/-- error: (kernel) a type of the declaration occurs in a non-positive position in a field of 'A₁.c' -/
+#guard_msgs in
+modeled_inductive A₁ : Type where
+  | c (x : A₁) (h : Acc (fun (_ _ : A₁) => True) x) : A₁
+model
+  A₁ := Unit
+  c := fun _ _ => ()
+-- a parameter that no field uses
+inductive Phantom (α : Type u) where
+  | mk
+modeled_inductive Ph : Type where
+  | c (p : Phantom (Ph → Ph)) : Ph
+model
+  Ph := Unit
+  c := fun _ => ()
+-- an equation between fields
+modeled_inductive E₁ : Type where
+  | c (a b : E₁) (h : a = b) : E₁
+model
+  E₁ := Unit
+  c := fun _ _ _ => ()
+-- an index that mentions the type
+inductive Ix₂ (α : Type) : (α → α) → Type where
+  | mk : Ix₂ α id
+/--
+error: (kernel) a type of the declaration occurs in a field of 'I₂.c' other than as the field's result at the declaration's parameters, or as a parameter of an inductive type
+-/
+#guard_msgs in
+modeled_inductive I₂ : Type where
+  | c (p : Ix₂ I₂ (fun x => x)) : I₂
+model
+  I₂ := Unit
+  c := fun _ => ()
+-- a field whose type is computed from a field
+inductive Br (α : Type) where
+  | mk (b : Bool) (x : if b then α else (α → α)) : Br α
+/--
+error: (kernel) a type of the declaration occurs in a field of 'B₁.c' other than as the field's result at the declaration's parameters, or as a parameter of an inductive type
+-/
+#guard_msgs in
+modeled_inductive B₁ : Type where
+  | c (p : Br B₁) : B₁
+model
+  B₁ := Unit
+  c := fun _ => ()
+-- parameters that are not the type itself
+inductive Pr (p : Type × Type) where
+  | mk (f : p.1 → p.2) : Pr p
+/-- error: (kernel) a type of the declaration occurs in a non-positive position in a field of 'P₁.c' -/
+#guard_msgs in
+modeled_inductive P₁ : Type where
+  | c (p : Pr (P₁, Nat)) : P₁
+model
+  P₁ := Unit
+  c := fun _ => ()
+inductive Fn (F : Nat → Type) where
+  | mk (f : F 0 → F 1) : Fn F
+/-- error: (kernel) a type of the declaration occurs in a non-positive position in a field of 'F₁.c' -/
+#guard_msgs in
+modeled_inductive F₁ : Type where
+  | c (p : Fn (fun _ => F₁)) : F₁
+model
+  F₁ := Unit
+  c := fun _ => ()
+-- positive use of such parameters
+inductive Pr' (p : Type × Type) where
+  | mk (f : Nat → p.2) : Pr' p
+modeled_inductive P₂ : Type where
+  | c (p : Pr' (Nat, P₂)) : P₂
+model
+  P₂ := Unit
+  c := fun _ => ()
