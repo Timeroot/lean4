@@ -64,6 +64,87 @@ model
   leaf := ()
   c := fun _ => ()
 
+/-! ## Nested in a type that uses its parameter negatively -/
+
+universe u
+
+inductive DNot (T : Type u) where
+  | mk (f : T → Empty) : DNot T
+
+inductive SelfMap (T : Type u) where
+  | mk (f : T → T) : SelfMap T
+
+-- `inductive` finds no model: the inductive type its model is built from is refused
+/--
+error: (kernel) arg #1 of 'BadNested._enc._nested.SelfMap_1.mk' has a non positive occurrence of the datatypes being declared
+-/
+#guard_msgs in
+inductive BadNested where
+  | mk (s : SelfMap BadNested) : BadNested
+
+/--
+error: (kernel) arg #1 of 'BadNot._enc._nested.DNot_1.mk' has a non positive occurrence of the datatypes being declared
+-/
+#guard_msgs in
+inductive BadNot where
+  | mk (s : DNot BadNot) : BadNot
+
+-- under positive wrappers
+/--
+error: (kernel) arg #1 of 'BadDeep._enc._nested.SelfMap_4.mk' has a non positive occurrence of the datatypes being declared
+-/
+#guard_msgs in
+inductive BadDeep where
+  | mk (s : List (Option (SelfMap BadDeep) × Nat)) : BadDeep
+
+/--
+error: (kernel) arg #1 of 'BadA._enc._nested.SelfMap_1.mk' has a non positive occurrence of the datatypes being declared
+-/
+#guard_msgs in
+mutual
+inductive BadA where
+  | mk (s : SelfMap BadB) : BadA
+inductive BadB where
+  | mk (a : BadA) : BadB
+end
+
+-- with a model, `Unit`, the shape is what refuses them
+/--
+error: (kernel) a type of the declaration occurs in a non-positive position in a field of 'BadNested'.mk'
+-/
+#guard_msgs in
+modeled_inductive BadNested' : Type where
+  | mk (s : SelfMap BadNested') : BadNested'
+model
+  BadNested' := Unit
+  mk := fun _ => ()
+
+/-- error: (kernel) a type of the declaration occurs in a non-positive position in a field of 'BadNot'.mk' -/
+#guard_msgs in
+modeled_inductive BadNot' : Type where
+  | mk (s : DNot BadNot') : BadNot'
+model
+  BadNot' := Unit
+  mk := fun _ => ()
+
+/--
+error: (kernel) a type of the declaration occurs in a non-positive position in a field of 'BadDeep'.mk'
+-/
+#guard_msgs in
+modeled_inductive BadDeep' : Type where
+  | mk (s : List (Option (SelfMap BadDeep') × Nat)) : BadDeep'
+model
+  BadDeep' := Unit
+  mk := fun _ => ()
+
+-- a positive wrapper
+inductive Wrap (T : Type u) where
+  | mk (f : Nat → T) : Wrap T
+
+inductive Good where
+  | leaf
+  | mk (s : Wrap (List Good)) : Good
+
 /-! ## Rules call recursors on fields -/
 
 /-- error: (kernel) the rule of 'N.f' for 'N.s' uses 'N.f' other than applied to a field of 'N.s' -/
