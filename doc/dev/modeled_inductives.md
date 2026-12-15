@@ -131,5 +131,6 @@ A checker with its own support for mutual and nested inductive types can ignore 
 
 ### Open questions
 
+* **Positivity of proofs.** The positivity check also applies to a field whose type is a proposition, and through a proposition a declared type is nested in: `c (h : Nonempty (T → T)) : T` is refused. Such a field is a proof, which no rule reads and the kernel does not reduce, so the check could skip it; consistency is the model's. Before relaxing it, the places where a proof takes part in reduction need to be gone through: `Eq.rec` and other K-like recursors along such a field, and propositions with eta and large elimination.
 
 * **Code generation.** Constructors and `casesOn` of a modeled type compile like those of any inductive type. Whether to allow that only for the mutual and nested declarations that `inductDecl` accepts today, and whether a modeled type could take its model's runtime representation (`@[csimp]` on its recursors), is not settled.
