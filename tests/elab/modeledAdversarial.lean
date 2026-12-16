@@ -9,7 +9,8 @@ read a form that definitional equality ignores, or use a rule that no model prov
 * a rule whose right-hand side projects out of a declared structure, which the model cannot state;
 * a proposition with projections whose model has proofs its constructor does not build;
 * a type with one constructor and no fields that is not marked as having eta: not unit-like;
-* projections out of a type with indices.
+* projections out of a type with indices;
+* a rule that is a function but not syntactically one `fun` for each argument: reduction strips them unchecked.
 -/
 open Lean Meta Elab Term
 
@@ -173,3 +174,15 @@ run_meta do
   let ty ← ofExceptKernelException <| Kernel.check (← getEnv) {} x
   let m := Expr.proj ``V 0 (mkApp2 (Lean.mkConst ``V.mk) (mkNatLit 4) (← mkEqRefl (mkNatLit 4)))
   logInfo m!"{(v.hasProjections, v.hasEta, ty.bindingBody!.bindingBody!, ← kernelDefEq m (mkNatLit 4))}"
+
+/-! A rule must start with a lambda for each argument, even if it has the right type without them. -/
+
+/--
+error: (kernel) the rule of 'E₅.r' for 'Prod.mk' does not start with a lambda for each parameter, motive, minor premise and field
+-/
+#guard_msgs in
+run_elab do
+  let ty ← el `((p : Nat × Nat) → Nat)
+  let pf ← el `(fun (a _ : Nat) => @rfl Nat a)
+  addDecl <| overExisting `E₅ [] ty (← el `(fun (p : Nat × Nat) => p.1))
+    [({ ctor := ``Prod.mk, nfields := 2, rhs := ← el `(@Function.const Nat Nat) }, pf)]
