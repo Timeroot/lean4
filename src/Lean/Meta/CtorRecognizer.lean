@@ -31,6 +31,18 @@ def isConstructorAppCore? (e : Expr) : MetaM (Option ConstructorVal) := do
     return none
 
 /--
+Returns `true` if `mkNoConfusion` can take apart an equation between applications of `c₁` and `c₂`.
+It cannot for a modeled inductive type such as `Quot`, whose constructors need not be injective or
+distinct.
+-/
+def hasNoConfusion (c₁ c₂ : ConstructorVal) : MetaM Bool := do
+  let env ← getEnv
+  if c₁.cidx != c₂.cidx then
+    return env.contains (c₁.induct.str "ctorIdx")
+  else
+    return c₁.numFields == 0 || env.contains (c₁.name.str "noConfusion")
+
+/--
 If `e` is a constructor application or a builtin literal defeq to a constructor application,
 then return the corresponding `ConstructorVal`.
 -/

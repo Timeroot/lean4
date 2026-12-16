@@ -36,6 +36,8 @@ def injectionCore (mvarId : MVarId) (fvarId : FVarId) : MetaM InjectionResultCor
         let target ← mvarId.getType
         match (← isConstructorApp'? a), (← isConstructorApp'? b) with
         | some aCtor, some bCtor =>
+          unless (← hasNoConfusion aCtor bCtor) do
+            throwTacticEx `injection mvarId m!"the constructors of `{.ofConstName aCtor.induct}` are not known to be injective or distinct"
           -- We use the default transparency because `a` and `b` may be builtin literals.
           trace[Meta.Tactic.injection] "applying noConfusion to {← inferType prf} at\n{mvarId}"
           let val ← withTransparency .default <| mkNoConfusion target prf
