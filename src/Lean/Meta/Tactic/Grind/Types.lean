@@ -1992,7 +1992,9 @@ This method assumes `e` has been hash-consed.
 -/
 def mkENode (e : Expr) (generation : Nat) (funCC : Bool := false) : GoalM Unit := do
   if (← alreadyInternalized e) then return ()
-  let ctor := (← isConstructorAppCore? e).isSome
+  -- only constructors `noConfusion` can take apart
+  let env ← getEnv
+  let ctor := (← isConstructorAppCore? e).any fun c => env.contains (c.induct.str "noConfusion")
   let interpreted ← isInterpreted e
   mkENodeCore e interpreted ctor generation funCC
 
