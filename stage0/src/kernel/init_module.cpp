@@ -24,6 +24,7 @@ void initialize_kernel_module() {
     initialize_environment();
     initialize_local_ctx();
     initialize_inductive();
+    initialize_modeled_inductive();
     initialize_quot();
     initialize_trace();
 }
@@ -31,6 +32,7 @@ void initialize_kernel_module() {
 void finalize_kernel_module() {
     finalize_trace();
     finalize_quot();
+    finalize_modeled_inductive();
     finalize_inductive();
     finalize_local_ctx();
     finalize_environment();

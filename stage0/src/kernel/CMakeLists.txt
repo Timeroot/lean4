@@ -15,6 +15,7 @@ add_library(
   init_module.cpp
   quot.cpp
   inductive.cpp
+  modeled_inductive.cpp
   trace.cpp
 )
 
