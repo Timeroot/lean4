@@ -672,6 +672,41 @@ def mkRecName (declName : Name) : Name :=
 def ModeledRecursor.ofRecursorVal (r : RecursorVal) : ModeledRecursor :=
   { r with }
 
+/--
+The terms of the model: for each type its model, its constructors', its projections, the proofs that
+these compute and its proof of eta; for each recursor its model and the proofs of its rules; and for
+each fact its proof.
+-/
+def ModeledInductiveDecl.modelGroups (d : ModeledInductiveDecl) : List (List Expr) :=
+  d.typeModels.map (fun m => m.type :: m.ctors ++ m.projs ++ m.projEqs ++ m.eta?.toList) ++
+  d.recursorModels.map (fun m => m.value :: m.rules) ++
+  d.factModels.map ([·])
+
+/--
+`d`, which has no model yet, with the model whose `modelGroups` are `groups`, if they have the shape
+of one for `d`. Whether it is a model of `d` is for the kernel to check.
+-/
+def ModeledInductiveDecl.withModelGroups? (d : ModeledInductiveDecl) (groups : List (List Expr)) :
+    Option ModeledInductiveDecl := do
+  let nt := d.types.length
+  let nr := d.recursors.length
+  guard <| groups.length == nt + nr + d.facts.length
+  let typeModels ← (d.types.zip groups).mapM fun (t, g) => do
+    let type :: g := g | none
+    let nc := t.ctors.length
+    guard <| nc ≤ g.length
+    let rest := g.drop nc
+    -- a proof for each projection, and at most one of eta
+    let np := rest.length / 2
+    return { type, ctors := g.take nc, projs := rest.take np, projEqs := (rest.drop np).take np
+             eta? := rest[2 * np]? : InductiveTypeModel }
+  let recursorModels ← (d.recursors.zip (groups.drop nt)).mapM fun (r, g) => do
+    let value :: rules := g | none
+    guard <| rules.length == r.rules.length
+    return { value, rules : RecursorModel }
+  let factModels ← (groups.drop (nt + nr)).mapM fun | [e] => some e | _ => none
+  return { d with typeModels, recursorModels, factModels }
+
 /-- The `let`s of `e`, named, in order. -/
 private def modelLets : Expr → Array (Name × Expr) → Array (Name × Expr)
   | .letE n _ v b _, acc => modelLets b (acc.push (n, v))

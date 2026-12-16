@@ -102,6 +102,17 @@ A `theorem name : stmt` item declares a theorem, which the model proves by `name
 
 The kernel names the `let`s of `_model.<first type>` for their roles (a theorem's proof by the theorem's name, after the recursors), and `ModeledInductiveDecl.ofConstants?` rebuilds the declaration from stored constants. `Lean.Replay` submits it again with its model; `leanexport` exports the model with its block, so `leanchecker --from-export` checks it. A mutual or nested block added without a model (by a kernel with its own support, as the library's stage0 build was) is checked again with a model built then (`Replay`'s `addInductive?`, which `leanchecker` sets).
 
+### The export format
+
+Format 3.3.0 has no `quot` record: `Quot` is an inductive block like any other. Every `inductive` record has two more keys, both required and both `[]` for a block added without a model:
+
+- `facts`: the theorems declared with the block, each as `{"levelParams", "name", "type"}`;
+- `model`: the terms of the model, as lists of expression indices. First one list for each type: the type's model, its constructors', its projections, the proofs that these compute and, if the type has eta, the proof of it. Then one for each recursor: its model and a proof for each rule. Then one for each fact: its proof.
+
+The lists are in the order of `types`, `recs` and `facts`. The constants under `_model` are not exported, as the kernel adds them again with the block.
+
+A checker with its own support for mutual and nested inductive types can ignore both keys for these. It can't for a block with facts, or whose rules aren't the ones the types generate, such as `Quot`: there it has to check the model, or know the block as a primitive. A reader must not accept facts without a model, since nothing would prove them.
+
 ## Plan
 
 1. Mutual and nested inductive types outside the kernel: done for stage1; the models use nothing declared after `Syntax`, which a stage2 build needs. Stage2 itself is not yet built.

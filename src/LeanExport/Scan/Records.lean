@@ -223,16 +223,17 @@ structure IndRecRec where
   rules : List RuleRec
   all : List Nat
 
-/-- A declaration record.  `safety` and `kind` keep their spelling,
-which the reader resolves. -/
+/-- A declaration record.  `safety` keeps its spelling, which the reader
+resolves. -/
 inductive DeclRec where
   | ax (cv : CVRec) (isUnsafe : Bool)
   | defn (cv : CVRec) (value : Nat) (hints : HintsRec) (safety : String) (all : List Nat)
   | thm (cv : CVRec) (value : Nat) (all : List Nat)
   | opaq (cv : CVRec) (value : Nat) (isUnsafe : Bool) (all : List Nat)
-  | quot (cv : CVRec) (kind : String)
+  /-- `facts` and `model` are empty unless the block was declared with a model
+  (see `LeanExport.Model`). -/
   | ind (types : List IndTypeRec) (ctors : List IndCtorRec)
-        (recs : List IndRecRec)
+        (recs : List IndRecRec) (facts : List CVRec) (model : List (List Nat))
 
 /-- One line of the stream. -/
 inductive LineRec where

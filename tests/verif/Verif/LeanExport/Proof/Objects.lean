@@ -2662,113 +2662,181 @@ theorem scanOpaqueDeclLoop_agrees (b : ByteArray) (i : USize) (w : Bool) (seen :
   case case35 i w seen al isUns lps nm ty vl h c hws h125 h44 h34 => exact obj_other h hws h125 h44 h34
   case case36 i w seen al isUns lps nm ty vl h => exact obj_end h
 
-theorem scanQuotDeclLoop_agrees (b : ByteArray) (i : USize) (w : Bool) (seen : UInt32)
-    (kind : String) (lps : List Nat) (nm : Nat) (ty : Nat) (hw : w = false → seen ≠ 0) :
-    Agrees b i (scanQuotDeclLoop b i w seen kind lps nm ty)
-      (objSpec (bitTable (keysOf quotFields) quotFields) 15 (fun d => DeclRec.quot d.cv d.kind) w seen ({ cv := ⟨nm, lps, ty⟩, kind := kind } : DeclFields) (lineRest b i)) := by
-  have hfu : bitTable (keysOf quotFields) quotFields .kUnknown = none := rfl
-  fun_induction scanQuotDeclLoop b i w seen kind lps nm ty
-  case case1 i w seen kind lps nm ty h c hc ih => exact obj_ws h hc (ih hw)
-  case case2 i w seen kind lps nm ty h c hws h125 hbad => exact obj_close_err h h125 hws (.inl hbad)
-  case case3 i w seen kind lps nm ty h c hws h125 h1 hbad => exact obj_close_err h h125 hws (.inr hbad)
-  case case4 i w seen kind lps nm ty h c hws h125 h1 h2 => exact obj_close_ok h h125 h1 h2 rfl
-  case case5 i seen kind lps nm ty h c hws h125 h44 => exact obj_comma_err h h44 rfl
-  case case6 i w seen kind lps nm ty h c hws h125 h44 hnw ih =>
+theorem scanFactLoop_agrees (b : ByteArray) (i : USize) (w : Bool) (seen : UInt32)
+    (lps : List Nat) (nm : Nat) (ty : Nat) (hw : w = false → seen ≠ 0) :
+    Agrees b i (scanFactLoop b i w seen lps nm ty)
+      (objSpec (bitTable (keysOf cvFields) cvFields) 7 (·.cv) w seen ({ cv := ⟨nm, lps, ty⟩ } : DeclFields) (lineRest b i)) := by
+  have hfu : bitTable (keysOf cvFields) cvFields .kUnknown = none := rfl
+  fun_induction scanFactLoop b i w seen lps nm ty
+  case case1 i w seen lps nm ty h c hc ih => exact obj_ws h hc (ih hw)
+  case case2 i w seen lps nm ty h c hws h125 hbad => exact obj_close_err h h125 hws (.inl hbad)
+  case case3 i w seen lps nm ty h c hws h125 h1 hbad => exact obj_close_err h h125 hws (.inr hbad)
+  case case4 i w seen lps nm ty h c hws h125 h1 h2 => exact obj_close_ok h h125 h1 h2 rfl
+  case case5 i seen lps nm ty h c hws h125 h44 => exact obj_comma_err h h44 rfl
+  case case6 i w seen lps nm ty h c hws h125 h44 hnw ih =>
     exact obj_comma h h44 hnw hw (ih (fun h => absurd h (by decide)))
-  case case7 i w seen kind lps nm ty h c hws h125 h44 h34 hnw => exact obj_quote_notwant h h34 hnw
-  case case8 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke hke => exact obj_nokey hfu h h34 hnw (.inl hke)
-  case case9 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv => exact obj_nokey hfu h h34 hnw (.inr hv)
-  case case10 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup =>
+  case case7 i w seen lps nm ty h c hws h125 h44 h34 hnw => exact obj_quote_notwant h h34 hnw
+  case case8 i w seen lps nm ty h c hws h125 h44 h34 hnw ke hke => exact obj_nokey hfu h h34 hnw (.inl hke)
+  case case9 i w seen lps nm ty h c hws h125 h44 h34 hnw ke v hke hv => exact obj_nokey hfu h h34 hnw (.inr hv)
+  case case10 i w seen lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup =>
     exact obj_dup hfu h h34 hnw hk hdup rfl
-  case case11 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup err hres =>
-    exact obj_read_err hfu h h34 hnw hke hv hk rfl (scanString_agrees' b _) hres
-  case case12 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj ih =>
-    exact obj_read_ok hfu h h34 hnw hke hv hk rfl hdup (scanString_agrees' b _) hres
-      (ih (fun _ => or_mask_ne_zero (by decide))) rfl
-  case case13 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj =>
-    exact absurd (obj_read_progress h h34 hke hv (scanString_agrees' b _) hres) hj
-  case case14 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup =>
-    exact obj_dup hfu h h34 hnw hk hdup rfl
-  case case15 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup err hres =>
+  case case11 i w seen lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup err hres =>
     exact obj_read_err hfu h h34 hnw hke hv hk rfl (scanNatList_agrees' b _) hres
-  case case16 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj ih =>
+  case case12 i w seen lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj ih =>
     exact obj_read_ok hfu h h34 hnw hke hv hk rfl hdup (scanNatList_agrees' b _) hres
       (ih (fun _ => or_mask_ne_zero (by decide))) rfl
-  case case17 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj =>
+  case case13 i w seen lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj =>
     exact absurd (obj_read_progress h h34 hke hv (scanNatList_agrees' b _) hres) hj
-  case case18 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup =>
+  case case14 i w seen lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup =>
     exact obj_dup hfu h h34 hnw hk hdup rfl
-  case case19 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup e he =>
+  case case15 i w seen lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup e he =>
     exact obj_read_err hfu h h34 hnw hke hv hk rfl (natRes_agrees b _) (natRes_err he)
-  case case20 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup e he hj ih =>
+  case case16 i w seen lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup e he hj ih =>
     exact obj_read_ok hfu h h34 hnw hke hv hk rfl hdup (natRes_agrees b _) (natRes_ok he)
       (ih (fun _ => or_mask_ne_zero (by decide))) rfl
-  case case21 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup e he hj =>
+  case case17 i w seen lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup e he hj =>
     exact absurd (obj_read_progress h h34 hke hv (natRes_agrees b _) (natRes_ok he)) hj
-  case case22 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup =>
+  case case18 i w seen lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup =>
     exact obj_dup hfu h h34 hnw hk hdup rfl
-  case case23 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup e he =>
+  case case19 i w seen lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup e he =>
     exact obj_read_err hfu h h34 hnw hke hv hk rfl (natRes_agrees b _) (natRes_err he)
-  case case24 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup e he hj ih =>
+  case case20 i w seen lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup e he hj ih =>
     exact obj_read_ok hfu h h34 hnw hke hv hk rfl hdup (natRes_agrees b _) (natRes_ok he)
       (ih (fun _ => or_mask_ne_zero (by decide))) rfl
-  case case25 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup e he hj =>
+  case case21 i w seen lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk hdup e he hj =>
     exact absurd (obj_read_progress h h34 hke hv (natRes_agrees b _) (natRes_ok he)) hj
-  case case26 i w seen kind lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk0 hk1 hk2 hk3 =>
+  case case22 i w seen lps nm ty h c hws h125 h44 h34 hnw ke v hke hv hk0 hk1 hk2 =>
     refine obj_unknown hfu h h34 hnw ?_
     generalize keyOfMember b i ke = k at *
     cases k <;> first | rfl | exact absurd rfl ‹_›
-  case case27 i w seen kind lps nm ty h c hws h125 h44 h34 => exact obj_other h hws h125 h44 h34
-  case case28 i w seen kind lps nm ty h => exact obj_end h
+  case case23 i w seen lps nm ty h c hws h125 h44 h34 => exact obj_other h hws h125 h44 h34
+  case case24 i w seen lps nm ty h => exact obj_end h
+
+theorem scanFact_agrees (b : ByteArray) (v : USize) :
+    Agrees b v (scanFact b v) (valueSpec decodeFact (lineRest b v)) :=
+  objWrap_agrees (scanFactLoop_agrees b (v + 1) true 0 [] 0 0 (fun h => absurd h (by decide))) (by decide) _
+
+theorem scanFactListLoop_agrees (b : ByteArray) (i : USize) (acc : List CVRec) (w : Bool)
+    (hacc : w = false → acc ≠ []) :
+    Agrees b i (scanFactListLoop b i acc w)
+      (arrSpec decodeFact w acc (lineRest b i)) := by
+  fun_induction scanFactListLoop b i acc w
+  case case1 i acc w h c hws ih => exact arr_ws h hws (ih hacc)
+  case case2 i acc w h c hws h93 hbad => exact arr_close_err h h93 hbad
+  case case3 i acc w h c hws h93 hok => exact arr_close h h93 hok
+  case case4 i acc h c hws h93 h44 => exact arr_comma_err h h44 rfl
+  case case5 i acc w h c hws h93 h44 hw ih =>
+    exact arr_comma h h44 hw hacc (ih (fun h => absurd h (by decide)))
+  case case6 i acc w h c hws h93 h44 hd hnw => exact arr_item_notwant h hws h93 h44 hnw
+  case case7 i acc w h c hws h93 h44 hd hnw err hres =>
+    exact arr_item_err h hws h93 hnw (scanFact_agrees b i) hres
+  case case8 i acc w h c hws h93 h44 hd hnw x e hres hj ih =>
+    exact arr_item_ok h hws h93 hnw (scanFact_agrees b i) hres (ih (fun _ => by simp))
+  case case9 i acc w h c hws h93 h44 hd hnw x e hres hj =>
+    exact absurd (arr_item_progress (scanFact_agrees b i) hres) hj
+  case case10 i acc w h c hws h93 h44 hd =>
+    exact arr_other h hws h93 h44
+      (obj_other_head h hd decodeFact (decodeObject_nonobj _ _ _))
+  case case11 i acc w h => exact arr_end h
+
+theorem scanFacts_agrees' (b : ByteArray) (v : USize) :
+    Agrees b v (scanFacts b v) (valueSpec (decodeList decodeFact) (lineRest b v)) := by
+  rw [decodeList_eq_listD]
+  exact listWrap_agrees (scanFactListLoop_agrees b (v + 1) [] true (fun h => absurd h (by decide))) _
+
+theorem scanNatListsLoop_agrees (b : ByteArray) (i : USize) (acc : List (List Nat)) (w : Bool)
+    (hacc : w = false → acc ≠ []) :
+    Agrees b i (scanNatListsLoop b i acc w)
+      (arrSpec Json.natList? w acc (lineRest b i)) := by
+  fun_induction scanNatListsLoop b i acc w
+  case case1 i acc w h c hws ih => exact arr_ws h hws (ih hacc)
+  case case2 i acc w h c hws h93 hbad => exact arr_close_err h h93 hbad
+  case case3 i acc w h c hws h93 hok => exact arr_close h h93 hok
+  case case4 i acc h c hws h93 h44 => exact arr_comma_err h h44 rfl
+  case case5 i acc w h c hws h93 h44 hw ih =>
+    exact arr_comma h h44 hw hacc (ih (fun h => absurd h (by decide)))
+  case case6 i acc w h c hws h93 h44 hnw => exact arr_item_notwant h hws h93 h44 hnw
+  case case7 i acc w h c hws h93 h44 hnw err hres =>
+    exact arr_item_err h hws h93 hnw (scanNatList_agrees' b i) hres
+  case case8 i acc w h c hws h93 h44 hnw x e hres hj ih =>
+    exact arr_item_ok h hws h93 hnw (scanNatList_agrees' b i) hres (ih (fun _ => by simp))
+  case case9 i acc w h c hws h93 h44 hnw x e hres hj =>
+    exact absurd (arr_item_progress (scanNatList_agrees' b i) hres) hj
+  case case10 i acc w h => exact arr_end h
+
+theorem scanNatLists_agrees' (b : ByteArray) (v : USize) :
+    Agrees b v (scanNatLists b v) (valueSpec (decodeList Json.natList?) (lineRest b v)) := by
+  rw [decodeList_eq_listD]
+  exact listWrap_agrees (scanNatListsLoop_agrees b (v + 1) [] true (fun h => absurd h (by decide))) _
 
 theorem scanIndDeclLoop_agrees (b : ByteArray) (i : USize) (w : Bool) (seen : UInt32)
-    (ctors : List IndCtorRec) (recs : List IndRecRec) (types : List IndTypeRec) (hw : w = false → seen ≠ 0) :
-    Agrees b i (scanIndDeclLoop b i w seen ctors recs types)
-      (objSpec (bitTable (keysOf indFields) indFields) 7 (fun (cs, rs, ts) => DeclRec.ind ts cs rs) w seen (ctors, recs, types) (lineRest b i)) := by
+    (ctors : List IndCtorRec) (facts : List CVRec) (model : List (List Nat))
+    (recs : List IndRecRec) (types : List IndTypeRec) (hw : w = false → seen ≠ 0) :
+    Agrees b i (scanIndDeclLoop b i w seen ctors facts model recs types)
+      (objSpec (bitTable (keysOf indFields) indFields) 31
+        (fun (cs, fs, m, rs, ts) => DeclRec.ind ts cs rs fs m) w seen (ctors, facts, model, recs, types) (lineRest b i)) := by
   have hfu : bitTable (keysOf indFields) indFields .kUnknown = none := rfl
-  fun_induction scanIndDeclLoop b i w seen ctors recs types
-  case case1 i w seen ctors recs types h c hc ih => exact obj_ws h hc (ih hw)
-  case case2 i w seen ctors recs types h c hws h125 hbad => exact obj_close_err h h125 hws (.inl hbad)
-  case case3 i w seen ctors recs types h c hws h125 h1 hbad => exact obj_close_err h h125 hws (.inr hbad)
-  case case4 i w seen ctors recs types h c hws h125 h1 h2 => exact obj_close_ok h h125 h1 h2 rfl
-  case case5 i seen ctors recs types h c hws h125 h44 => exact obj_comma_err h h44 rfl
-  case case6 i w seen ctors recs types h c hws h125 h44 hnw ih =>
+  fun_induction scanIndDeclLoop b i w seen ctors facts model recs types
+  case case1 i w seen ctors facts model recs types h c hc ih => exact obj_ws h hc (ih hw)
+  case case2 i w seen ctors facts model recs types h c hws h125 hbad => exact obj_close_err h h125 hws (.inl hbad)
+  case case3 i w seen ctors facts model recs types h c hws h125 h1 hbad => exact obj_close_err h h125 hws (.inr hbad)
+  case case4 i w seen ctors facts model recs types h c hws h125 h1 h2 => exact obj_close_ok h h125 h1 h2 rfl
+  case case5 i seen ctors facts model recs types h c hws h125 h44 => exact obj_comma_err h h44 rfl
+  case case6 i w seen ctors facts model recs types h c hws h125 h44 hnw ih =>
     exact obj_comma h h44 hnw hw (ih (fun h => absurd h (by decide)))
-  case case7 i w seen ctors recs types h c hws h125 h44 h34 hnw => exact obj_quote_notwant h h34 hnw
-  case case8 i w seen ctors recs types h c hws h125 h44 h34 hnw ke hke => exact obj_nokey hfu h h34 hnw (.inl hke)
-  case case9 i w seen ctors recs types h c hws h125 h44 h34 hnw ke v hke hv => exact obj_nokey hfu h h34 hnw (.inr hv)
-  case case10 i w seen ctors recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup =>
+  case case7 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw => exact obj_quote_notwant h h34 hnw
+  case case8 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke hke => exact obj_nokey hfu h h34 hnw (.inl hke)
+  case case9 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv => exact obj_nokey hfu h h34 hnw (.inr hv)
+  case case10 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup =>
     exact obj_dup hfu h h34 hnw hk hdup rfl
-  case case11 i w seen ctors recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup err hres =>
+  case case11 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup err hres =>
     exact obj_read_err hfu h h34 hnw hke hv hk rfl (scanIndCtors_agrees' b _) hres
-  case case12 i w seen ctors recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj ih =>
+  case case12 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj ih =>
     exact obj_read_ok hfu h h34 hnw hke hv hk rfl hdup (scanIndCtors_agrees' b _) hres
       (ih (fun _ => or_mask_ne_zero (by decide))) rfl
-  case case13 i w seen ctors recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj =>
+  case case13 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj =>
     exact absurd (obj_read_progress h h34 hke hv (scanIndCtors_agrees' b _) hres) hj
-  case case14 i w seen ctors recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup =>
+  case case14 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup =>
     exact obj_dup hfu h h34 hnw hk hdup rfl
-  case case15 i w seen ctors recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup err hres =>
+  case case15 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup err hres =>
+    exact obj_read_err hfu h h34 hnw hke hv hk rfl (scanFacts_agrees' b _) hres
+  case case16 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj ih =>
+    exact obj_read_ok hfu h h34 hnw hke hv hk rfl hdup (scanFacts_agrees' b _) hres
+      (ih (fun _ => or_mask_ne_zero (by decide))) rfl
+  case case17 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj =>
+    exact absurd (obj_read_progress h h34 hke hv (scanFacts_agrees' b _) hres) hj
+  case case18 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup =>
+    exact obj_dup hfu h h34 hnw hk hdup rfl
+  case case19 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup err hres =>
+    exact obj_read_err hfu h h34 hnw hke hv hk rfl (scanNatLists_agrees' b _) hres
+  case case20 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj ih =>
+    exact obj_read_ok hfu h h34 hnw hke hv hk rfl hdup (scanNatLists_agrees' b _) hres
+      (ih (fun _ => or_mask_ne_zero (by decide))) rfl
+  case case21 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj =>
+    exact absurd (obj_read_progress h h34 hke hv (scanNatLists_agrees' b _) hres) hj
+  case case22 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup =>
+    exact obj_dup hfu h h34 hnw hk hdup rfl
+  case case23 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup err hres =>
     exact obj_read_err hfu h h34 hnw hke hv hk rfl (scanIndRecs_agrees' b _) hres
-  case case16 i w seen ctors recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj ih =>
+  case case24 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj ih =>
     exact obj_read_ok hfu h h34 hnw hke hv hk rfl hdup (scanIndRecs_agrees' b _) hres
       (ih (fun _ => or_mask_ne_zero (by decide))) rfl
-  case case17 i w seen ctors recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj =>
+  case case25 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj =>
     exact absurd (obj_read_progress h h34 hke hv (scanIndRecs_agrees' b _) hres) hj
-  case case18 i w seen ctors recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup =>
+  case case26 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup =>
     exact obj_dup hfu h h34 hnw hk hdup rfl
-  case case19 i w seen ctors recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup err hres =>
+  case case27 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup err hres =>
     exact obj_read_err hfu h h34 hnw hke hv hk rfl (scanIndTypes_agrees' b _) hres
-  case case20 i w seen ctors recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj ih =>
+  case case28 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj ih =>
     exact obj_read_ok hfu h h34 hnw hke hv hk rfl hdup (scanIndTypes_agrees' b _) hres
       (ih (fun _ => or_mask_ne_zero (by decide))) rfl
-  case case21 i w seen ctors recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj =>
+  case case29 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk hdup x e hres hj =>
     exact absurd (obj_read_progress h h34 hke hv (scanIndTypes_agrees' b _) hres) hj
-  case case22 i w seen ctors recs types h c hws h125 h44 h34 hnw ke v hke hv hk0 hk1 hk2 =>
+  case case30 i w seen ctors facts model recs types h c hws h125 h44 h34 hnw ke v hke hv hk0 hk1 hk2 hk3 hk4 =>
     refine obj_unknown hfu h h34 hnw ?_
     generalize keyOfMember b i ke = k at *
     cases k <;> first | rfl | exact absurd rfl ‹_›
-  case case23 i w seen ctors recs types h c hws h125 h44 h34 => exact obj_other h hws h125 h44 h34
-  case case24 i w seen ctors recs types h => exact obj_end h
+  case case31 i w seen ctors facts model recs types h c hws h125 h44 h34 => exact obj_other h hws h125 h44 h34
+  case case32 i w seen ctors facts model recs types h => exact obj_end h
 
 end LeanExport.Scan

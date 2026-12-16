@@ -4,7 +4,7 @@ import LeanExport.Parse
 Tests that the `LeanExport` NDJSON reader rejects malformed lines: trailing bytes after the JSON
 object, objects with duplicate or unknown keys (including the `isReflexive` of format 3.1.0) or
 missing keys (including the `isUnsafe` of an `opaque`), literals that denote no value (#16877), a
-missing header, and an index of a name, level or expression that is not the next one. Also tests
+missing header, a `facts` or `model` that does not fit its inductive block, and an index of a name, level or expression that is not the next one. Also tests
 that `natVal` literals of any length read as their value, and the hex encoding of byte array
 literals.
 -/
@@ -123,12 +123,12 @@ def opaqueLines (isUnsafe : String) : List String := [
 -- An inductive type carries the feature flags of format 3.2.0; `isReflexive` (format 3.1.0) is
 -- an unknown key.
 
-def inductiveLines (flags : String) : List String := [
+def inductiveLines (flags : String) (facts := "\"facts\":[],") (model := "\"model\":[],") : List String := [
   "{\"in\":1,\"str\":{\"pre\":0,\"str\":\"T\"}}",
   "{\"in\":2,\"str\":{\"pre\":1,\"str\":\"rec\"}}",
   "{\"il\":1,\"succ\":0}",
   "{\"ie\":0,\"sort\":1}",
-  "{\"inductive\":{\"ctors\":[],\"recs\":[{\"all\":[1],\"isUnsafe\":false,\"k\":false," ++
+  "{\"inductive\":{\"ctors\":[]," ++ facts ++ model ++ "\"recs\":[{\"all\":[1],\"isUnsafe\":false,\"k\":false," ++
     "\"levelParams\":[],\"name\":2,\"numIndices\":0,\"numMinors\":0,\"numMotives\":1," ++
     "\"numParams\":0,\"rules\":[],\"type\":0}],\"types\":[{\"all\":[1],\"ctors\":[]," ++
     "\"isRec\":false," ++ flags ++ "\"isUnsafe\":false,\"levelParams\":[],\"name\":1," ++
@@ -142,18 +142,42 @@ def flags320 : String :=
 #guard_msgs in
 #eval parse (inductiveLines flags320)
 
-/-- error: line 6: unknown key (byte 222) -/
+/-- error: line 6: unknown key (byte 244) -/
 #guard_msgs in
 #eval parse (inductiveLines "\"isReflexive\":false,")
 
-/-- error: line 6: unknown key (byte 222) -/
+/-- error: line 6: unknown key (byte 244) -/
 #guard_msgs in
 #eval parse (inductiveLines ("\"isReflexive\":false," ++ flags320))
 
-/-- error: line 6: missing key (byte 390) -/
+/-- error: line 6: missing key (byte 412) -/
 #guard_msgs in
 #eval parse (inductiveLines
   "\"isImpredicative\":false,\"isK\":false,\"hasProjections\":false,\"hasEta\":false,")
+
+-- The facts and the model of an inductive block are required, and must agree with each other.
+
+/-- error: line 6: missing key (byte 423) -/
+#guard_msgs in
+#eval parse (inductiveLines flags320 (facts := ""))
+
+/-- error: line 6: missing key (byte 423) -/
+#guard_msgs in
+#eval parse (inductiveLines flags320 (model := ""))
+
+def oneFact : String := "\"facts\":[{\"levelParams\":[],\"name\":1,\"type\":0}],"
+
+/-- error: line 6: an inductive block without a model has facts -/
+#guard_msgs in
+#eval parse (inductiveLines flags320 (facts := oneFact))
+
+/-- error: line 6: the model of 'T' does not have a term for each of its constants -/
+#guard_msgs in
+#eval parse (inductiveLines flags320 (model := "\"model\":[[0]],"))
+
+/-- info: ok: #[T, T.rec] -/
+#guard_msgs in
+#eval parse (inductiveLines flags320 (model := "\"model\":[[0],[0]],"))
 
 -- Literals that denote no value (#16877)
 

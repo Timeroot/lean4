@@ -261,6 +261,10 @@ set_option maxRecDepth 8000 in
     (pushIndCtor b c).data.toList = b.data.toList ++ render c.json := by
   simp [pushIndCtor, pushLevelParamsName, IndCtorRec.json, CVRec.json, render, renderMembers, strBytes, escByte]
 
+@[simp] theorem pushFact_data (b : ByteArray) (cv : CVRec) :
+    (pushFact b cv).data.toList = b.data.toList ++ render cv.factJson := by
+  simp [pushFact, pushLevelParamsName, CVRec.factJson, CVRec.json, render, renderMembers, strBytes, escByte]
+
 @[simp] theorem pushIndRec_data (b : ByteArray) (r : IndRecRec) :
     (pushIndRec b r).data.toList = b.data.toList ++ render r.json := by
   simp [pushIndRec, pushLevelParamsName, IndRecRec.json, CVRec.json, render, renderMembers, strBytes, escByte]
@@ -281,6 +285,7 @@ theorem writeLine_data (r : LineRec) (b : ByteArray) :
   | decl d =>
     cases d <;> simp [writeLine, writeDeclLine, pushDecl, pushLevelParamsName, lineJson,
       DeclRec.json, CVRec.json, pushListWith_data pushIndCtor_data,
+      pushListWith_data pushFact_data, pushListWith_data pushNatList_data,
       pushListWith_data pushIndRec_data, pushListWith_data pushIndType_data, render, renderMembers, strBytes, escByte]
   | header => simp [writeLine, lineJson, render, renderMembers, strBytes, escByte]
 

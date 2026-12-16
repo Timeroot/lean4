@@ -30,6 +30,10 @@ namespace LeanExport
 public structure ExportedEnv where
   constMap : Std.HashMap Lean.Name Lean.ConstantInfo
   constOrder : Array Lean.Name
+  /-- The inductive blocks declared with a model, by first type. -/
+  models : Std.HashMap Lean.Name Lean.ModeledInductiveDecl
+  /-- The facts of these blocks, which `constMap` has as axioms, with the block's first type. -/
+  facts : Std.HashMap Lean.Name Lean.Name
   deriving Inhabited
 
 namespace Parse
@@ -47,6 +51,8 @@ structure State where
   exprs : Array Expr := #[]
   constMap : Std.HashMap Name ConstantInfo := {}
   constOrder : Array Name := #[]
+  models : Std.HashMap Name ModeledInductiveDecl := {}
+  facts : Std.HashMap Name Name := {}
   /-- The number of the line being read, counting from 1. -/
   lineNo : Nat := 0
 
@@ -183,6 +189,32 @@ def addInductRec (r : IndRecRec) : M Unit := do
     isUnsafe := r.isUnsafe
   }
 
+/-- Adds the facts of an inductive block, whose constants have been added, and records its model. -/
+def addModel (types : List IndTypeRec) (recs : List IndRecRec) (facts : List CVRec)
+    (model : List (List Nat)) : M Unit := do
+  let vals ← types.mapM fun t => do
+    let some (.inductInfo v) := (← get).constMap[← getName t.cv.name]? | unreachable!
+    return v
+  let first :: _ := vals | fail "an inductive block with a model has no types"
+  let types ← vals.mapM fun v => do
+    let ctors ← v.ctors.mapM fun c => do
+      let some ci := (← get).constMap[c]? | fail s!"'{c}' is not a constructor of the block"
+      return { name := c, type := ci.type : Constructor }
+    return { v with ctors : InductiveType }
+  let recursors ← recs.mapM fun r => do
+    let some (.recInfo v) := (← get).constMap[← getName r.cv.name]? | unreachable!
+    return ModeledRecursor.ofRecursorVal v
+  let facts ← facts.mapM constantVal
+  let sig : ModeledInductiveDecl := {
+    levelParams := first.levelParams, numParams := first.numParams, numNested := first.numNested
+    types, recursors, facts, typeModels := [], recursorModels := [] }
+  let some d := sig.withModelGroups? (← model.mapM (·.mapM getExpr))
+    | fail s!"the model of '{first.name}' does not have a term for each of its constants"
+  for f in facts do
+    addConst f.name <| .axiomInfo { f with isUnsafe := false }
+    modify fun s => { s with facts := s.facts.insert f.name first.name }
+  modify fun s => { s with models := s.models.insert first.name d }
+
 def addDecl : DeclRec → M Unit
   | .ax cv isUnsafe => do
     let cv ← constantVal cv
@@ -205,12 +237,13 @@ def addDecl : DeclRec → M Unit
   | .opaq cv value isUnsafe all => do
     let cv ← constantVal cv
     addConst cv.name <| .opaqueInfo { cv with value := ← getExpr value, isUnsafe, all := ← getNames all }
-  -- `Quot` is a modeled inductive type, exported with its block
-  | .quot .. => fail "a built-in quotient is not supported"
-  | .ind types ctors recs => do
+  | .ind types ctors recs facts model => do
     types.forM addInductType
     ctors.forM addInductCtor
     recs.forM addInductRec
+    if model.isEmpty then
+      unless facts.isEmpty do fail "an inductive block without a model has facts"
+    else addModel types recs facts model
 
 /-- Applies the record of the next line. -/
 def applyLine (r : LineRec) : M Unit := do
@@ -268,10 +301,12 @@ end Parse
 
 public def parseStream (stream : IO.FS.Stream) : IO ExportedEnv := do
   let (_, state) ← (Parse.parseLoop stream .empty).run {}
-  let { constMap, constOrder, .. } := state
+  let { constMap, constOrder, models, facts, .. } := state
   return {
     constMap,
     constOrder,
+    models,
+    facts,
   }
 
 end LeanExport

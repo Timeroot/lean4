@@ -40,6 +40,10 @@ partial def loop : AxiomsM Unit := do
       | throw s!"Constant not found in solution '{target}'"
 
     runForUsedConsts info validateConst
+    -- an inductive block declared with a model rests on it
+    if let some d := (← read).solution.models[target]? then
+      d.facts.forM (validateConst ·.name)
+      d.modelGroups.forM (·.forM (·.getUsedConstants.forM validateConst))
 
     modify fun s => { s with checked := s.checked.insert target }
     loop
@@ -49,11 +53,10 @@ where
       | throw s!"Constant not found in solution '{n}'"
 
     if let .axiomInfo info := info then
-      -- a fact of a modeled inductive declaration rests on its model
-      if Lean.isModeledFact ((← read).solution.constMap[·]?) n then
-        let marker := Lean.mkModeledInductiveModelName n
-        if !(← get).checked.contains marker then
-          modify fun s => { s with worklist := s.worklist.push marker }
+      -- a fact of an inductive block declared with a model rests on the block's model
+      if let some first := (← read).solution.facts[n]? then
+        if !(← get).checked.contains first then
+          modify fun s => { s with worklist := s.worklist.push first }
       else if !(← read).legalAxioms.contains info.name then
         throw s!"Illegal axiom detected: '{n}'"
 
@@ -70,13 +73,16 @@ public def usedAxioms (env : LeanExport.ExportedEnv) : Array (Lean.Name × Lean.
   let collect : StateM (Std.HashMap Lean.Name Lean.Name) Unit := do
     for name in env.constOrder do
       let some info := env.constMap[name]? | continue
-      runForUsedConsts info fun ref => do
+      let addRef ref := do
         -- `runForUsedConsts` reports the constant itself, which is not an incoming reference
-        unless ref == name || Lean.isModeledFact (env.constMap[·]?) ref do
+        unless ref == name || env.facts.contains ref do
           if let some (.axiomInfo ..) := env.constMap[ref]? then
             modify fun used => used.alter ref fun
               | some r => some (if name.lt r then name else r)
               | none   => some name
+      runForUsedConsts info addRef
+      if let some d := env.models[name]? then
+        d.modelGroups.forM (·.forM (·.getUsedConstants.forM addRef))
   (collect.run {}).2.toArray.qsort (·.1.lt ·.1)
 
 public def checkAxioms (solution : LeanExport.ExportedEnv) (theoremTargets : Array Lean.Name)

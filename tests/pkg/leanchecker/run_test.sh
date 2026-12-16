@@ -52,3 +52,16 @@ check_rejected trailing-comma "expected a key" -e '2s/}}$/,}}/'
 check_rejected no-header 'the first line must be the `meta` header' -e '1d'
 check_rejected sparse-index 'Name index 100000 out of order' -e '1a\
 {"in":100000,"str":{"pre":0,"str":"sparse"}}'
+
+# Edited exports of a type declared with a model: the model must fit the block and prove its facts.
+fact_export="$TMP_DIR/LeanCheckerTests.ModeledFact.jsonl"
+lake env leanexport LeanCheckerTests.ModeledFact -- Bad Lean.Interval > "$fact_export"
+capture_only "$TMP_DIR/Fact" lake env leanchecker --from-export "$fact_export"
+check_exit_is_success
+
+lit_export="$fact_export"
+bad=$(sed -n 's/^{"def":.*"value":\([0-9]*\).*/\1/p' "$fact_export" | head -1)
+check_rejected no-model 'an inductive block without a model has facts' -e '/"facts":\[{/s/"model":\[\[.*\]\],"recs"/"model":[],"recs"/'
+check_rejected short-model 'does not have a term for each of its constants' -e '/"facts":\[{/s/,\[[0-9]*\]\],"recs"/],"recs"/'
+check_rejected dropped-fact 'does not have a term for each of its constants' -e 's/"facts":\[{[^]]*\][^]]*\]/"facts":[]/'
+check_rejected forged-fact 'does not have the type it must have' -e '/"facts":\[{/s/\("facts":\[{[^}]*"type":\)[0-9]*/\1'"$bad"'/'

@@ -149,6 +149,7 @@ inductive Key where
   | kData
   | kDef
   | kExpr
+  | kFacts
   | kFn
   | kForallE
   | kHasEta
@@ -168,13 +169,13 @@ inductive Key where
   | kIsRec
   | kIsUnsafe
   | kK
-  | kKind
   | kLam
   | kLetE
   | kLevelParams
   | kMax
   | kMdata
   | kMeta
+  | kModel
   | kName
   | kNatVal
   | kNfields
@@ -190,7 +191,6 @@ inductive Key where
   | kParam
   | kPre
   | kProj
-  | kQuot
   | kRecs
   | kRegular
   | kRhs
@@ -214,21 +214,22 @@ def keyTable : List (String × Key) :=
   [("all", .kAll), ("app", .kApp), ("arg", .kArg), ("axiom", .kAxiom),
    ("binderInfo", .kBinderInfo), ("body", .kBody), ("bvar", .kBvar), ("byteArrayVal", .kByteArrayVal),
    ("cidx", .kCidx), ("const", .kConst), ("ctor", .kCtor), ("ctors", .kCtors),
-   ("data", .kData), ("def", .kDef), ("expr", .kExpr), ("fn", .kFn), ("forallE", .kForallE),
+   ("data", .kData), ("def", .kDef), ("expr", .kExpr), ("facts", .kFacts), ("fn", .kFn), ("forallE", .kForallE),
    ("hasEta", .kHasEta), ("hasLargeElim", .kHasLargeElim), ("hasProjections", .kHasProjections),
    ("hints", .kHints),
    ("i", .kI), ("idx", .kIdx), ("ie", .kIe), ("il", .kIl), ("imax", .kImax),
    ("in", .kIn), ("induct", .kInduct), ("inductive", .kInductive),
    ("isImpredicative", .kIsImpredicative), ("isK", .kIsK), ("isRec", .kIsRec),
    ("isUnsafe", .kIsUnsafe),
-   ("k", .kK), ("kind", .kKind), ("lam", .kLam), ("letE", .kLetE),
+   ("k", .kK), ("lam", .kLam), ("letE", .kLetE),
    ("levelParams", .kLevelParams), ("max", .kMax), ("mdata", .kMdata), ("meta", .kMeta),
+   ("model", .kModel),
    ("name", .kName), ("natVal", .kNatVal), ("nfields", .kNfields),
    ("nondep", .kNondep), ("num", .kNum), ("numFields", .kNumFields),
    ("numIndices", .kNumIndices), ("numMinors", .kNumMinors),
    ("numMotives", .kNumMotives), ("numNested", .kNumNested),
    ("numParams", .kNumParams), ("opaque", .kOpaque), ("param", .kParam),
-   ("pre", .kPre), ("proj", .kProj), ("quot", .kQuot),
+   ("pre", .kPre), ("proj", .kProj),
    ("recs", .kRecs), ("regular", .kRegular), ("rhs", .kRhs), ("rules", .kRules),
    ("safety", .kSafety), ("sort", .kSort), ("str", .kStr), ("strVal", .kStrVal),
    ("struct", .kStruct), ("succ", .kSucc), ("thm", .kThm), ("type", .kType),
@@ -438,6 +439,9 @@ def keyAt (b : @& ByteArray) (i : USize) (kl : USize) : Key :=
     if kl == 2 then
       if lit1 b j 110 then .kFn  -- "fn"
       else .kUnknown
+    else if kl == 5 then
+      if lit4 b j 97 99 116 115 then .kFacts  -- "facts"
+      else .kUnknown
     else if kl == 7 then
       if lit6 b j 111 114 97 108 108 69 then .kForallE  -- "forallE"
       else .kUnknown
@@ -492,10 +496,7 @@ def keyAt (b : @& ByteArray) (i : USize) (kl : USize) : Key :=
       else .kUnknown
     else .kUnknown
   | 107 =>   -- 'k'
-    if kl == 4 then
-      if lit3 b j 105 110 100 then .kKind  -- "kind"
-      else .kUnknown
-    else if kl == 1 then
+    if kl == 1 then
       .kK
     else .kUnknown
   | 108 =>   -- 'l'
@@ -519,6 +520,7 @@ def keyAt (b : @& ByteArray) (i : USize) (kl : USize) : Key :=
       else .kUnknown
     else if kl == 5 then
       if lit4 b j 100 97 116 97 then .kMdata  -- "mdata"
+      else if lit4 b j 111 100 101 108 then .kModel  -- "model"
       else .kUnknown
     else .kUnknown
   | 110 =>   -- 'n'
@@ -566,11 +568,6 @@ def keyAt (b : @& ByteArray) (i : USize) (kl : USize) : Key :=
       else .kUnknown
     else if kl == 4 then
       if lit3 b j 114 111 106 then .kProj  -- "proj"
-      else .kUnknown
-    else .kUnknown
-  | 113 =>   -- 'q'
-    if kl == 4 then
-      if lit3 b j 117 111 116 then .kQuot  -- "quot"
       else .kUnknown
     else .kUnknown
   | 114 =>   -- 'r'
@@ -2680,22 +2677,21 @@ def scanOpaqueDecl (b : @& ByteArray) (i : USize) : ScanRes DeclRec :=
     scanOpaqueDeclLoop b (i + 1) true 0 [] false [] 0 0 0
   else .err ⟨i.toNat, .expectedObject⟩
 
-def scanQuotDeclLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
+def scanFactLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
     (seen : UInt32)
-    (kind : String)
     (lps : List Nat)
     (nm : Nat)
-    (ty : Nat) : ScanRes DeclRec :=
+    (ty : Nat) : ScanRes CVRec :=
   if h : i < b.usize then
     let c := b.uget i (usizeInBounds b i h)
-    if isWs c then scanQuotDeclLoop b (i + 1) wantMember seen kind lps nm ty
+    if isWs c then scanFactLoop b (i + 1) wantMember seen lps nm ty
     else if c == 125 then
       if wantMember && seen != 0 then .err ⟨i.toNat, .expectedKey⟩
-      else if (seen &&& 15) != 15 then .err ⟨i.toNat, .missingKey⟩
-      else .ok (.quot ⟨nm, lps, ty⟩ kind) (i + 1)
+      else if (seen &&& 7) != 7 then .err ⟨i.toNat, .missingKey⟩
+      else .ok ⟨nm, lps, ty⟩ (i + 1)
     else if c == 44 then
       if wantMember then .err ⟨i.toNat, .expectedKey⟩
-      else scanQuotDeclLoop b (i + 1) true seen kind lps nm ty
+      else scanFactLoop b (i + 1) true seen lps nm ty
     else if c == 34 then
       if !wantMember then .err ⟨i.toNat, .expectedComma⟩
       else
@@ -2705,39 +2701,30 @@ def scanQuotDeclLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
         else if v == i then .err ⟨i.toNat, .expectedColon⟩
         else
         match keyOfMember b i ke with
-        | .kKind =>
-          if (seen &&& 1) != 0 then .err ⟨i.toNat, .duplicateKey⟩
-          else
-            match scanString b v with
-            | .err err => .err err
-            | .ok x e =>
-              if _hj : i < e then
-                scanQuotDeclLoop b e false (seen ||| 1) x lps nm ty
-              else .err ⟨i.toNat, .noProgress⟩
         | .kLevelParams =>
-          if (seen &&& 2) != 0 then .err ⟨i.toNat, .duplicateKey⟩
+          if (seen &&& 1) != 0 then .err ⟨i.toNat, .duplicateKey⟩
           else
             match scanNatList b v with
             | .err err => .err err
             | .ok x e =>
               if _hj : i < e then
-                scanQuotDeclLoop b e false (seen ||| 2) kind x nm ty
+                scanFactLoop b e false (seen ||| 1) x nm ty
               else .err ⟨i.toNat, .noProgress⟩
         | .kName =>
+          if (seen &&& 2) != 0 then .err ⟨i.toNat, .duplicateKey⟩
+          else
+            let e := numEnd b v
+            if e == v then .err ⟨v.toNat, .expectedNat⟩
+            else if _hj : i < e then
+              scanFactLoop b e false (seen ||| 2) lps (readNatAt b v e) ty
+            else .err ⟨i.toNat, .noProgress⟩
+        | .kType =>
           if (seen &&& 4) != 0 then .err ⟨i.toNat, .duplicateKey⟩
           else
             let e := numEnd b v
             if e == v then .err ⟨v.toNat, .expectedNat⟩
             else if _hj : i < e then
-              scanQuotDeclLoop b e false (seen ||| 4) kind lps (readNatAt b v e) ty
-            else .err ⟨i.toNat, .noProgress⟩
-        | .kType =>
-          if (seen &&& 8) != 0 then .err ⟨i.toNat, .duplicateKey⟩
-          else
-            let e := numEnd b v
-            if e == v then .err ⟨v.toNat, .expectedNat⟩
-            else if _hj : i < e then
-              scanQuotDeclLoop b e false (seen ||| 8) kind lps nm (readNatAt b v e)
+              scanFactLoop b e false (seen ||| 4) lps nm (readNatAt b v e)
             else .err ⟨i.toNat, .noProgress⟩
         | _ => .err ⟨i.toNat, .unknownKey⟩
     else .err ⟨i.toNat, .expectedComma⟩
@@ -2749,27 +2736,95 @@ decreasing_by
       | (have := usizeInBounds b i h; have := usizeStep b i h; omega)
       | exact Nat.sub_lt_sub_left (usizeInBounds b i h) (USize.lt_iff_toNat_lt.mp _hj)
 
-/-- A `quot` record. -/
-def scanQuotDecl (b : @& ByteArray) (i : USize) : ScanRes DeclRec :=
+/-- One member of an inductive block's `facts`. -/
+def scanFact (b : @& ByteArray) (i : USize) : ScanRes CVRec :=
   if byteAt b i == 123 then
-    scanQuotDeclLoop b (i + 1) true 0 "" [] 0 0
+    scanFactLoop b (i + 1) true 0 [] 0 0
   else .err ⟨i.toNat, .expectedObject⟩
+
+def scanFactListLoop (b : @& ByteArray) (i : USize) (acc : List CVRec)
+    (wantItem : Bool) : ScanRes (List CVRec) :=
+  if h : i < b.usize then
+    let c := b.uget i (usizeInBounds b i h)
+    if isWs c then scanFactListLoop b (i + 1) acc wantItem
+    else if c == 93 then
+      if wantItem && !acc.isEmpty then .err ⟨i.toNat, .expectedList⟩
+      else .ok acc.reverse (i + 1)
+    else if c == 44 then
+      if wantItem then .err ⟨i.toNat, .expectedList⟩
+      else scanFactListLoop b (i + 1) acc true
+    else if c == 123 then
+      if !wantItem then .err ⟨i.toNat, .expectedList⟩
+      else
+        match scanFact b i with
+        | .err err => .err err
+        | .ok x e =>
+          if _hj : i < e then scanFactListLoop b e (x :: acc) false
+          else .err ⟨i.toNat, .noProgress⟩
+    else .err ⟨i.toNat, .expectedList⟩
+  else .err ⟨i.toNat, .expectedList⟩
+termination_by b.size - i.toNat
+decreasing_by
+  all_goals
+    first
+      | (have := usizeInBounds b i h; have := usizeStep b i h; omega)
+      | exact Nat.sub_lt_sub_left (usizeInBounds b i h) (USize.lt_iff_toNat_lt.mp _hj)
+
+/-- The `[…]` of facts. -/
+def scanFacts (b : @& ByteArray) (i : USize) :
+    ScanRes (List CVRec) :=
+  if byteAt b i == 91 then scanFactListLoop b (i + 1) [] true
+  else .err ⟨i.toNat, .expectedList⟩
+
+def scanNatListsLoop (b : @& ByteArray) (i : USize) (acc : List (List Nat))
+    (wantItem : Bool) : ScanRes (List (List Nat)) :=
+  if h : i < b.usize then
+    let c := b.uget i (usizeInBounds b i h)
+    if isWs c then scanNatListsLoop b (i + 1) acc wantItem
+    else if c == 93 then
+      if wantItem && !acc.isEmpty then .err ⟨i.toNat, .expectedList⟩
+      else .ok acc.reverse (i + 1)
+    else if c == 44 then
+      if wantItem then .err ⟨i.toNat, .expectedList⟩
+      else scanNatListsLoop b (i + 1) acc true
+    else if !wantItem then .err ⟨i.toNat, .expectedList⟩
+    else
+      match scanNatList b i with
+      | .err err => .err err
+      | .ok x e =>
+        if _hj : i < e then scanNatListsLoop b e (x :: acc) false
+        else .err ⟨i.toNat, .noProgress⟩
+  else .err ⟨i.toNat, .expectedList⟩
+termination_by b.size - i.toNat
+decreasing_by
+  all_goals
+    first
+      | (have := usizeInBounds b i h; have := usizeStep b i h; omega)
+      | exact Nat.sub_lt_sub_left (usizeInBounds b i h) (USize.lt_iff_toNat_lt.mp _hj)
+
+/-- A list of lists of indices. -/
+def scanNatLists (b : @& ByteArray) (i : USize) :
+    ScanRes (List (List Nat)) :=
+  if byteAt b i == 91 then scanNatListsLoop b (i + 1) [] true
+  else .err ⟨i.toNat, .expectedList⟩
 
 def scanIndDeclLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
     (seen : UInt32)
     (ctors : List IndCtorRec)
+    (facts : List CVRec)
+    (model : List (List Nat))
     (recs : List IndRecRec)
     (types : List IndTypeRec) : ScanRes DeclRec :=
   if h : i < b.usize then
     let c := b.uget i (usizeInBounds b i h)
-    if isWs c then scanIndDeclLoop b (i + 1) wantMember seen ctors recs types
+    if isWs c then scanIndDeclLoop b (i + 1) wantMember seen ctors facts model recs types
     else if c == 125 then
       if wantMember && seen != 0 then .err ⟨i.toNat, .expectedKey⟩
-      else if (seen &&& 7) != 7 then .err ⟨i.toNat, .missingKey⟩
-      else .ok (.ind types ctors recs) (i + 1)
+      else if (seen &&& 31) != 31 then .err ⟨i.toNat, .missingKey⟩
+      else .ok (.ind types ctors recs facts model) (i + 1)
     else if c == 44 then
       if wantMember then .err ⟨i.toNat, .expectedKey⟩
-      else scanIndDeclLoop b (i + 1) true seen ctors recs types
+      else scanIndDeclLoop b (i + 1) true seen ctors facts model recs types
     else if c == 34 then
       if !wantMember then .err ⟨i.toNat, .expectedComma⟩
       else
@@ -2786,25 +2841,43 @@ def scanIndDeclLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
             | .err err => .err err
             | .ok x e =>
               if _hj : i < e then
-                scanIndDeclLoop b e false (seen ||| 1) x recs types
+                scanIndDeclLoop b e false (seen ||| 1) x facts model recs types
+              else .err ⟨i.toNat, .noProgress⟩
+        | .kFacts =>
+          if (seen &&& 2) != 0 then .err ⟨i.toNat, .duplicateKey⟩
+          else
+            match scanFacts b v with
+            | .err err => .err err
+            | .ok x e =>
+              if _hj : i < e then
+                scanIndDeclLoop b e false (seen ||| 2) ctors x model recs types
+              else .err ⟨i.toNat, .noProgress⟩
+        | .kModel =>
+          if (seen &&& 4) != 0 then .err ⟨i.toNat, .duplicateKey⟩
+          else
+            match scanNatLists b v with
+            | .err err => .err err
+            | .ok x e =>
+              if _hj : i < e then
+                scanIndDeclLoop b e false (seen ||| 4) ctors facts x recs types
               else .err ⟨i.toNat, .noProgress⟩
         | .kRecs =>
-          if (seen &&& 2) != 0 then .err ⟨i.toNat, .duplicateKey⟩
+          if (seen &&& 8) != 0 then .err ⟨i.toNat, .duplicateKey⟩
           else
             match scanIndRecs b v with
             | .err err => .err err
             | .ok x e =>
               if _hj : i < e then
-                scanIndDeclLoop b e false (seen ||| 2) ctors x types
+                scanIndDeclLoop b e false (seen ||| 8) ctors facts model x types
               else .err ⟨i.toNat, .noProgress⟩
         | .kTypes =>
-          if (seen &&& 4) != 0 then .err ⟨i.toNat, .duplicateKey⟩
+          if (seen &&& 16) != 0 then .err ⟨i.toNat, .duplicateKey⟩
           else
             match scanIndTypes b v with
             | .err err => .err err
             | .ok x e =>
               if _hj : i < e then
-                scanIndDeclLoop b e false (seen ||| 4) ctors recs x
+                scanIndDeclLoop b e false (seen ||| 16) ctors facts model recs x
               else .err ⟨i.toNat, .noProgress⟩
         | _ => .err ⟨i.toNat, .unknownKey⟩
     else .err ⟨i.toNat, .expectedComma⟩
@@ -2816,10 +2889,10 @@ decreasing_by
       | (have := usizeInBounds b i h; have := usizeStep b i h; omega)
       | exact Nat.sub_lt_sub_left (usizeInBounds b i h) (USize.lt_iff_toNat_lt.mp _hj)
 
-/-- An `inductive` record: three arrays of member records. -/
+/-- An `inductive` record: the arrays of its member records, its facts and its model. -/
 def scanIndDecl (b : @& ByteArray) (i : USize) : ScanRes DeclRec :=
   if byteAt b i == 123 then
-    scanIndDeclLoop b (i + 1) true 0 [] [] []
+    scanIndDeclLoop b (i + 1) true 0 [] [] [] [] []
   else .err ⟨i.toNat, .expectedObject⟩
 
 
@@ -2971,7 +3044,7 @@ def scanLineLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
                 if _hj : i < e then
                   scanLineLoop b e false idxKind idx (.expr (.byteArrayVal bytes))
                 else .err ⟨i.toNat, .noProgress⟩
-          | .kAxiom | .kDef | .kThm | .kOpaque | .kQuot | .kInductive =>
+          | .kAxiom | .kDef | .kThm | .kOpaque | .kInductive =>
             if !pl.isAbsent then .err ⟨i.toNat, .duplicateKey⟩
             else
               match (match k with
@@ -2979,7 +3052,6 @@ def scanLineLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
                      | .kDef => scanDefDecl b v
                      | .kThm => scanThmDecl b v
                      | .kOpaque => scanOpaqueDecl b v
-                     | .kQuot => scanQuotDecl b v
                      | _ => scanIndDecl b v) with
               | .err err => .err err
               | .ok d e =>

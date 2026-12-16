@@ -150,6 +150,10 @@ def pushIndCtor (b : ByteArray) (c : IndCtorRec) : ByteArray :=
   let b := pushNat (pushLit b ",\"numParams\":") c.numParams
   (pushNat (pushLit b ",\"type\":") c.cv.type).push 125
 
+def pushFact (b : ByteArray) (cv : CVRec) : ByteArray :=
+  let b := pushLevelParamsName (b.push 123) cv
+  (pushNat (pushLit b ",\"type\":") cv.type).push 125
+
 def pushIndRec (b : ByteArray) (r : IndRecRec) : ByteArray :=
   let b := pushNatList (pushLit b "{\"all\":") r.all
   let b := pushBool (pushLit b ",\"isUnsafe\":") r.isUnsafe
@@ -195,12 +199,10 @@ def pushDecl (b : ByteArray) : DeclRec → ByteArray
     let b := pushLevelParamsName (b.push 44) cv
     let b := pushNat (pushLit b ",\"type\":") cv.type
     (pushNat (pushLit b ",\"value\":") value).push 125
-  | .quot cv kind =>
-    let b := pushStr (pushLit b "{\"quot\":{\"kind\":") kind
-    let b := pushLevelParamsName (b.push 44) cv
-    (pushNat (pushLit b ",\"type\":") cv.type).push 125
-  | .ind types ctors recs =>
+  | .ind types ctors recs facts model =>
     let b := pushListWith pushIndCtor (pushLit b "{\"inductive\":{\"ctors\":") ctors
+    let b := pushListWith pushFact (pushLit b ",\"facts\":") facts
+    let b := pushListWith pushNatList (pushLit b ",\"model\":") model
     let b := pushListWith pushIndRec (pushLit b ",\"recs\":") recs
     (pushListWith pushIndType (pushLit b ",\"types\":") types).push 125
 

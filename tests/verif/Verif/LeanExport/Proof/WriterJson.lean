@@ -91,6 +91,9 @@ def ExprRec.json (i : Nat) : ExprRec → List (String × Json)
 def CVRec.json (cv : CVRec) : List (String × Json) :=
   [("levelParams", jnats cv.levelParams), ("name", jnat cv.name)]
 
+/-- One of an inductive block's `facts`. -/
+def CVRec.factJson (cv : CVRec) : Json := .obj (cv.json ++ [("type", jnat cv.type)])
+
 def IndTypeRec.json (t : IndTypeRec) : Json :=
   .obj ([("all", jnats t.all), ("ctors", jnats t.ctors), ("hasEta", .bool t.hasEta),
     ("hasLargeElim", .bool t.hasLargeElim), ("hasProjections", .bool t.hasProjections),
@@ -122,10 +125,9 @@ def DeclRec.json : DeclRec → String × Json
   | .opaq cv value isUnsafe all =>
     ("opaque", .obj ([("all", jnats all), ("isUnsafe", .bool isUnsafe)] ++ cv.json ++
       [("type", jnat cv.type), ("value", jnat value)]))
-  | .quot cv kind =>
-    ("quot", .obj ([("kind", .str kind)] ++ cv.json ++ [("type", jnat cv.type)]))
-  | .ind types ctors recs =>
+  | .ind types ctors recs facts model =>
     ("inductive", .obj [("ctors", .arr (ctors.map IndCtorRec.json)),
+      ("facts", .arr (facts.map CVRec.factJson)), ("model", .arr (model.map jnats)),
       ("recs", .arr (recs.map IndRecRec.json)), ("types", .arr (types.map IndTypeRec.json))])
 
 /-- The JSON value of a line. -/
@@ -162,6 +164,10 @@ theorem decodeIndType_json (t : IndTypeRec) : decodeIndType t.json = some t := b
 theorem decodeIndCtor_json (c : IndCtorRec) : decodeIndCtor c.json = some c := by
   simp [decodeIndCtor, IndCtorRec.json, CVRec.json, decodeObject, indCtorFields, readMembers,
     fieldOf, Field.of, nat?_jnat, natList?_jnats, Json.bool?]
+
+theorem decodeFact_json (cv : CVRec) : decodeFact cv.factJson = some cv := by
+  simp [decodeFact, CVRec.factJson, CVRec.json, decodeObject, cvFields, readMembers, fieldOf,
+    Field.of, nat?_jnat, natList?_jnats]
 
 theorem decodeIndRec_json (r : IndRecRec) : decodeIndRec r.json = some r := by
   simp [decodeIndRec, IndRecRec.json, CVRec.json, decodeObject, indRecFields, readMembers,
@@ -253,11 +259,12 @@ theorem decodeLine_lineJson (r : LineRec) : decodeLine (lineJson r) = some r := 
     cases d <;>
     simp [lineJson, DeclRec.json, CVRec.json, decodeLine_obj_eq_foldLine, foldLine,
       decodeLineMembers, decodeLineMember, memberRead, closeLine, FoldPayload.isAbsent,
-      decodeAxiom, decodeDef, decodeThm, decodeOpaque, decodeQuot, decodeInductive, axiomFields,
-      defFields, thmFields, opaqueFields, quotFields, indFields, cvFields, allField, valueField,
+      decodeAxiom, decodeDef, decodeThm, decodeOpaque, decodeInductive, axiomFields,
+      defFields, thmFields, opaqueFields, indFields, cvFields, allField, valueField,
       isUnsafeField, decodeObject, readMembers, fieldOf, Field.of, nat?_jnat, natList?_jnats,
       Json.bool?, Json.str?, hints?_json, decodeList_map decodeIndType_json,
-      decodeList_map decodeIndCtor_json, decodeList_map decodeIndRec_json]
+      decodeList_map decodeIndCtor_json, decodeList_map decodeIndRec_json,
+      decodeList_map decodeFact_json, decodeList_map natList?_jnats]
   | header => rfl
 
 end LeanExport.Scan

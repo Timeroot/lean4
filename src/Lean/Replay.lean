@@ -35,6 +35,10 @@ structure Context where
   /-- Adds a mutual or nested inductive declaration that was added without a model, building one
   from the constants listed (replayed first, if they are to be replayed). -/
   addInductive? : Option (List Name × (Kernel.Environment → Declaration → IO Kernel.Environment))
+  /-- The inductive blocks declared with a model that `newConstants` does not record, by first type. -/
+  models : Std.HashMap Name ModeledInductiveDecl
+  /-- The first type of the block in `models` that a constant is a fact of. -/
+  facts : Std.HashMap Name Name
 
 structure State where
   env : Kernel.Environment
@@ -59,6 +63,7 @@ The first type of the modeled inductive block that `n` is a fact of: the kernel 
 with `_model.n := _model.<first type>`.
 -/
 def factBlock? (n : Name) : M (Option Name) := do
+  if let some first := (← read).facts[n]? then return some first
   let some (.defnInfo m) := (← read).newConstants[mkModeledInductiveModelName n]? | return none
   let .const model _ := m.value | return none
   return model.replacePrefix `_model .anonymous
@@ -155,7 +160,11 @@ partial def replayConstant (name : Name) : M Unit := do
               hasProjections := val.hasProjections
               hasEta := val.hasEta
               hasLargeElim := val.hasLargeElim }
-          match ModeledInductiveDecl.ofConstants? ((← read).newConstants[·]?) info with
+          let ctx ← read
+          let modeled? : Except String (Option ModeledInductiveDecl) := match ctx.models[info.all.head!]? with
+            | some d => .ok (some d)
+            | none => ModeledInductiveDecl.ofConstants? (ctx.newConstants[·]?) info
+          match modeled? with
           | .error msg => throw <| .userError msg
           | .ok (some d) =>
             -- submitted again with its model, which the kernel records again
@@ -163,11 +172,11 @@ partial def replayConstant (name : Name) : M Unit := do
             let added := modelName :: d.facts.flatMap fun f => [f.name, mkModeledInductiveModelName f.name]
             for n in added do
               modify fun s => { s with remaining := s.remaining.erase n, pending := s.pending.erase n }
-            let some model := (← read).newConstants[modelName]? | unreachable!
             for r in d.recursors do
               if let some ci := (← read).newConstants[r.name]? then replayConstants ci.getUsedConstantsAsSet
             for f in d.facts do replayConstants f.type.getUsedConstantsAsSet
-            replayConstants model.getUsedConstantsAsSet
+            for es in d.modelGroups do
+              for e in es do replayConstants e.getUsedConstantsAsSet
             addDecl (Declaration.modeledInductDecl d)
             for n in added do
               if let some c := (← read).newConstants[n]? then
@@ -238,7 +247,8 @@ or if there are malformed inductive types, recursors or constructors,
 or if a key of `newConstants` differs from the name of the constant stored under it.
 -/
 public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.Environment)
-    (addInductive? : Option (List Name × (Kernel.Environment → Declaration → IO Kernel.Environment)) := none) :
+    (addInductive? : Option (List Name × (Kernel.Environment → Declaration → IO Kernel.Environment)) := none)
+    (models : Std.HashMap Name ModeledInductiveDecl := {}) :
     IO Kernel.Environment := do
   for (n, ci) in newConstants.toList do
     -- Constructors and recursors are checked by their own name after replay, so an entry
@@ -250,9 +260,10 @@ public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.E
   -- recursor of a safe inductive type count as missing, rather than escape comparison with the
   -- one the kernel generates.
   let newConstants := newConstants.filter fun _ ci => !ci.isUnsafe && !ci.isPartial
+  let facts := models.fold (init := {}) fun fs first d => d.facts.foldl (·.insert ·.name first) fs
   let remaining : NameSet := newConstants.fold (init := ∅) fun s n _ => s.insert n
   let (_, s) ← StateRefT'.run (s := { env, remaining }) do
-    ReaderT.run (r := { newConstants, addInductive? }) do
+    ReaderT.run (r := { newConstants, addInductive?, models, facts }) do
       -- The kernel reduces the bytes of a string literal to a byte array literal, and the data of a
       -- byte array literal to `Array.mk [UInt8.ofNat n, ...]`, so these constants are needed to
       -- check any declaration that reduces a string or byte array literal, but `getUsedConstants`

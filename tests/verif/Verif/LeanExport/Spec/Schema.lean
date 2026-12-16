@@ -337,7 +337,6 @@ structure DeclFields where
   value : Nat := 0
   hints : HintsRec := .regular 0
   safety : String := ""
-  kind : String := ""
   all : List Nat := []
 
 /-- The keys every declaration has: `levelParams`, `name`, `type`. -/
@@ -382,21 +381,21 @@ def opaqueFields : List (Field DeclFields) :=
 def decodeOpaque : Json → Option DeclRec :=
   decodeObject opaqueFields {} fun d => .opaq d.cv d.value d.isUnsafe d.all
 
-/-- `quot`: `kind` and the common keys. -/
-def quotFields : List (Field DeclFields) :=
-  .of "kind" Json.str? (fun s d => { d with kind := s }) :: cvFields
+/-- One of an inductive block's `facts`: the common keys. -/
+def decodeFact : Json → Option CVRec := decodeObject cvFields {} (·.cv)
 
-def decodeQuot : Json → Option DeclRec :=
-  decodeObject quotFields {} fun d => .quot d.cv d.kind
-
-/-- `inductive`: state `(ctors, recs, types)`. -/
-def indFields : List (Field (List IndCtorRec × List IndRecRec × List IndTypeRec)) :=
-  [.of "ctors" (decodeList decodeIndCtor) fun cs (_, rs, ts) => (cs, rs, ts),
-   .of "recs" (decodeList decodeIndRec) fun rs (cs, _, ts) => (cs, rs, ts),
-   .of "types" (decodeList decodeIndType) fun ts (cs, rs, _) => (cs, rs, ts)]
+/-- `inductive`: state `(ctors, facts, model, recs, types)`. `model` is a list of terms for each
+type, recursor and fact. -/
+def indFields : List (Field
+    (List IndCtorRec × List CVRec × List (List Nat) × List IndRecRec × List IndTypeRec)) :=
+  [.of "ctors" (decodeList decodeIndCtor) fun cs (_, fs, m, rs, ts) => (cs, fs, m, rs, ts),
+   .of "facts" (decodeList decodeFact) fun fs (cs, _, m, rs, ts) => (cs, fs, m, rs, ts),
+   .of "model" (decodeList Json.natList?) fun m (cs, fs, _, rs, ts) => (cs, fs, m, rs, ts),
+   .of "recs" (decodeList decodeIndRec) fun rs (cs, fs, m, _, ts) => (cs, fs, m, rs, ts),
+   .of "types" (decodeList decodeIndType) fun ts (cs, fs, m, rs, _) => (cs, fs, m, rs, ts)]
 
 def decodeInductive : Json → Option DeclRec :=
-  decodeObject indFields ([], [], []) fun (cs, rs, ts) => .ind ts cs rs
+  decodeObject indFields ([], [], [], [], []) fun (cs, fs, m, rs, ts) => .ind ts cs rs fs m
 
 /-! ## The line -/
 
@@ -459,7 +458,6 @@ def declLines (v : Json) : Option LineRec :=
   declLine "def" decodeDef v <|>
   declLine "thm" decodeThm v <|>
   declLine "opaque" decodeOpaque v <|>
-  declLine "quot" decodeQuot v <|>
   declLine "inductive" decodeInductive v
 
 /-- **The record a JSON value is**, as a line of the format: an object

@@ -255,13 +255,17 @@ public partial def dumpConstant (c : Name) : M Unit := do
   modify fun st => { st with visitedConstants := st.visitedConstants.insert c }
   match declar with
   | .axiomInfo val => do
+    -- a fact of an inductive block declared with a model is part of the block's record
+    if let some (.defnInfo m) := (← read).env.find? (mkModeledInductiveModelName c) then
+      return ← dumpDeps m.value
     dumpDeps val.type
     let cv ← dumpCV val.toConstantVal
     dumpObj <| .ax cv val.isUnsafe
-    -- a fact of a modeled inductive declaration, with what links it to its model
-    let marker := mkModeledInductiveModelName c
-    if ((← read).env.find? marker).isSome then dumpConstant marker
   | .defnInfo val => do
+    -- the model of an inductive block, which the kernel recorded, likewise
+    if (`_model).isPrefixOf c then
+      if let .const .. := val.value then return ← dumpDeps val.value
+      return ← dumpConstant (c.replacePrefix `_model .anonymous)
     dumpDeps val.type
     dumpDeps val.value
     let cv ← dumpCV val.toConstantVal
@@ -299,6 +303,14 @@ public partial def dumpConstant (c : Name) : M Unit := do
       then recursorNames := recursorNames.union names
       else assert! ctorVals.size == 0
 
+    let model? : Option ModeledInductiveDecl ← match ModeledInductiveDecl.ofConstants? (← read).env.find? baseIndVal with
+      | .ok model? => pure model?
+      | .error msg => throw <| .userError msg
+    -- the model lists the recursors in this order
+    let orderedNames : List Name := match model? with
+      | some d => d.recursors.map (·.name)
+      | none => recursorNames.toList
+
     /- We dump the constructor dependencies (which will not include the inductives in this block since we've
     added the names to `visitedConstants`) before actually outputting anything in this inductive block to
     ensure e.g. the `LT` in `Fin.mk` is dumped before this inductive block appears in the export file. -/
@@ -307,7 +319,7 @@ public partial def dumpConstant (c : Name) : M Unit := do
       dumpDeps ctorVal.type
 
     let mut recursorVals := #[]
-    for recursorName in recursorNames do
+    for recursorName in orderedNames do
       match ((← read).env.find? recursorName |>.get!) with
       | .recInfo recVal =>
         assert! ((!recVal.isUnsafe) || (← get).exportUnsafe)
@@ -322,6 +334,15 @@ public partial def dumpConstant (c : Name) : M Unit := do
     for recursorVal in recursorVals do
       for rule in recursorVal.rules do
         dumpDeps rule.rhs
+
+    -- The model does not mention the block; its facts do.
+    let facts := (model?.map (·.facts)).getD []
+    for f in facts do
+      modify fun st => { st with visitedConstants := st.visitedConstants.insert f.name }
+    for f in facts do dumpDeps f.type
+    let groups := (model?.map (·.modelGroups)).getD []
+    for es in groups do
+      for e in es do dumpDeps e
 
     let types ← indVals.toList.mapM fun indVal => do
       let cv ← dumpCV indVal.toConstantVal
@@ -363,13 +384,11 @@ public partial def dumpConstant (c : Name) : M Unit := do
         k := recursorVal.k
         isUnsafe := recursorVal.isUnsafe
         : IndRecRec }
-    dumpObj <| .ind types ctors recs
-    -- a modeled block is checked again from its model, which the kernel recorded with it; a mutual
-    -- or nested one added without a model, with a model built then, from these constants
-    let modelName := mkModeledInductiveModelName baseIndVal.all.head!
-    if ((← read).env.find? modelName).isSome then
-      dumpConstant modelName
-    else if baseIndVal.all.length > 1 || baseIndVal.numNested > 0 then
+    let facts ← facts.mapM dumpCV
+    let model ← groups.mapM (·.mapM dumpExpr)
+    dumpObj <| .ind types ctors recs facts model
+    -- a mutual or nested block added without a model is checked with one built then, from these
+    if model?.isNone && (baseIndVal.all.length > 1 || baseIndVal.numNested > 0) then
       for c in Lean.Meta.ModeledInductive.supportConstants do
         if ((← read).env.find? c).isSome then dumpConstant c
   | .ctorInfo val => dumpConstant val.induct
@@ -401,10 +420,10 @@ def exportMetadata : Json :=
   ]
   let exporterMeta := Json.mkObj [
     ("name", "lean4export"),
-    ("version", "3.2.0")
+    ("version", "3.3.0")
   ]
   let formatMeta := Json.mkObj [
-    ("version", "3.2.0")
+    ("version", "3.3.0")
   ]
 
   Json.mkObj [

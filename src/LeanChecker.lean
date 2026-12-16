@@ -22,6 +22,7 @@ def checkExport (args : List String) (silent : Bool) : IO UInt32 := do
     try
       discard <| env.toKernelEnv.replay exportEnv.constMap
         (addInductive? := (Lean.Meta.ModeledInductive.supportConstants, Lean.Meta.ModeledInductive.addInductiveToKernelEnv))
+        (models := exportEnv.models)
       println "Lean default kernel accepts the solution" silent
       return 0
     catch e =>
