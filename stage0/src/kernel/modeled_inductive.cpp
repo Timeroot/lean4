@@ -263,6 +263,123 @@ class add_modeled_inductive_fn {
         }
     }
 
+    bool has_block_type(expr const & e) const {
+        return static_cast<bool>(find(e, [&](expr const & e, unsigned) { return is_constant(e) && is_block_type(const_name(e)); }));
+    }
+
+    recursor_val const * find_rec(expr const & e) const {
+        if (is_constant(e))
+            for (recursor_val const & r : m_recs)
+                if (r.get_name() == const_name(e)) return &r;
+        return nullptr;
+    }
+
+    /** \brief The declared types occur strictly positively in `t`, the type of a field of `c` or of a
+        constructor of an inductive type nested in one. `visited` holds the nested types walked. */
+    void check_positive(environment const & axiom_env, name const & c, expr t, buffer<expr> const & params, buffer<expr> & visited) {
+        flet<local_ctx> save(m_lctx, m_lctx);
+        for (t = tc(axiom_env).whnf(t); is_pi(t) && has_block_type(t); t = tc(axiom_env).whnf(t)) {
+            if (has_block_type(binding_domain(t)))
+                fail(sstream() << "a type of the declaration occurs in a non-positive position in a field of '" << c << "'");
+            t = instantiate(binding_body(t), mk_local_decl_for(t));
+        }
+        if (!has_block_type(t)) return;
+        buffer<expr> args;
+        expr const & I = get_app_args(t, args);
+        optional<constant_info> J;
+        bool block = is_constant(I) && is_block_type(const_name(I));
+        if (!block && is_constant(I)) J = m_env.find(const_name(I));
+        size_t np = block ? m_nparams : (J && J->is_inductive() ? J->to_inductive_val().get_nparams() : args.size() + 1);
+        bool ok = args.size() >= np && (!block || const_levels(I) == lparams_to_levels(m_lparams));
+        for (size_t i = 0; ok && i < args.size(); i++)
+            ok = i < np ? !block || args[i] == params[i] : !has_block_type(args[i]);
+        if (!ok)
+            fail(sstream() << "a type of the declaration occurs in a field of '" << c << "' other than as the field's result at "
+                 "the declaration's parameters, or as a parameter of an inductive type");
+        expr nested = mk_app(I, np, args.data());
+        if (block || std::find(visited.begin(), visited.end(), nested) != visited.end()) return;
+        visited.push_back(nested);
+        for (name const & K : J->to_inductive_val().get_all()) {
+            for (name const & k : m_env.get(K).to_inductive_val().get_cnstrs()) {
+                flet<local_ctx> save2(m_lctx, m_lctx);
+                buffer<expr> J_params;
+                J_params.append(np, args.data());
+                for (expr ct = instantiate_pis(instantiate_type_lparams(m_env.get(k), const_levels(I)), J_params); is_pi(ct);
+                     ct = instantiate(binding_body(ct), mk_local_decl_for(ct)))
+                    check_positive(axiom_env, c, binding_domain(ct), params, visited);
+            }
+        }
+    }
+
+    /* `e` without its calls of the declaration's recursors on a field of `fields`, possibly applied. */
+    expr drop_structural_calls(expr const & e, buffer<expr> const & fields) {
+        return replace(e, [&](expr const & e, unsigned) -> optional<expr> {
+                buffer<expr> args;
+                recursor_val const * r = find_rec(get_app_args(e, args));
+                if (!r || args.size() <= r->get_major_idx() ||
+                    std::find(fields.begin(), fields.end(), get_app_fn(args[r->get_major_idx()])) == fields.end())
+                    return none_expr();
+                for (expr & a : args) a = drop_structural_calls(a, fields);
+                return some_expr(mk_app(mk_Prop(), args));
+            });
+    }
+
+    /** \brief The shape that keeps reduction terminating, as `doc/dev/modeled_inductives.md` lists it:
+        strictly positive types, rules that call recursors only on fields, and no declared type in what a
+        recursor used in the types (a decoder) computes. */
+    void check_termination(environment const & axiom_env) {
+        buffer<bool> decoder;
+        decoder.resize(m_recs.size(), false);
+        auto mark = [&](expr const & e) {
+            bool changed = false;
+            for (size_t k = 0; k < m_recs.size(); k++) {
+                if (!decoder[k] && find(e, [&](expr const & e, unsigned) { return find_rec(e) == &m_recs[k]; })) {
+                    decoder[k] = true;
+                    changed = true;
+                }
+            }
+            return changed;
+        };
+        for (inductive_type const & t : m_types) {
+            mark(t.get_type());
+            for (constructor const & c : t.get_cnstrs()) {
+                mark(constructor_type(c));
+                flet<local_ctx> save(m_lctx, m_lctx);
+                buffer<expr> params, visited;
+                for (expr ct = open_pis(constructor_type(c), m_nparams, params); is_pi(ct);
+                     ct = instantiate(binding_body(ct), mk_local_decl_for(ct)))
+                    check_positive(axiom_env, constructor_name(c), binding_domain(ct), params, visited);
+            }
+        }
+        for (bool changed = true; changed;) {
+            changed = false;
+            for (size_t k = 0; k < m_recs.size(); k++)
+                if (decoder[k])
+                    for (recursor_rule const & rule : m_recs[k].get_rules())
+                        changed = mark(rule.get_rhs()) || changed;
+        }
+        for (size_t k = 0; k < m_recs.size(); k++) {
+            recursor_val const & r = m_recs[k];
+            for (recursor_rule const & rule : r.get_rules()) {
+                flet<local_ctx> save(m_lctx, m_lctx);
+                size_t nprefix = r.get_nparams() + r.get_nmotives() + r.get_nminors();
+                buffer<expr> fields;
+                expr b = rule.get_rhs();
+                for (size_t i = 0; i < nprefix + rule.get_nfields() && is_lambda(b); i++) {
+                    expr x = m_lctx.mk_local_decl(m_ngen, binding_name(b), binding_domain(b), binding_info(b));
+                    if (i >= nprefix) fields.push_back(x);
+                    b = instantiate(binding_body(b), x);
+                }
+                if (optional<expr> call = find(drop_structural_calls(b, fields), [&](expr const & e, unsigned) { return find_rec(e) != nullptr; }))
+                    fail(sstream() << "the rule of '" << r.get_name() << "' for '" << rule.get_cnstr() << "' uses '" << const_name(*call)
+                         << "' other than applied to a field of '" << rule.get_cnstr() << "'");
+                if (decoder[k] && has_block_type(b))
+                    fail(sstream() << "'" << r.get_name() << "' is used in the types of the declaration, so the rule for '"
+                         << rule.get_cnstr() << "' must not mention a type of the declaration");
+            }
+        }
+    }
+
     /** \brief The real declarations: what the kernel will reduce with. */
     environment declare() {
         environment env = m_env;
@@ -574,6 +691,7 @@ public:
         check_signature(axiom_env);
         check_flags(axiom_env);
         if (!m_unsafe) {
+            check_termination(axiom_env);
             for (size_t i = 0; i < decls.size(); i++)
                 m_model.insert(decls[i].get_name(), mk_pair(decls[i].get_lparams(), models[i]));
             for (size_t i = 0; i < decls.size(); i++)
