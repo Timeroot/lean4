@@ -591,7 +591,7 @@ goto v_resetjp_236_;
 }
 v_resetjp_236_:
 {
-if (lean_obj_tag(v_val_235_) == 6)
+if (lean_obj_tag(v_val_235_) == 5)
 {
 lean_dec(v_us_167_);
 lean_dec(v_declName_166_);

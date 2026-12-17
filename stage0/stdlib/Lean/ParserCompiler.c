@@ -3249,7 +3249,7 @@ lean_object* v___x_1138_; lean_object* v___x_1139_; lean_object* v___x_1140_; le
 v___x_1138_ = ((lean_object*)(l_Lean_ParserCompiler_compileParserExpr___redArg___closed__2));
 lean_inc(v___y_1137_);
 v___x_1139_ = l_Lean_mkIdent(v___y_1137_);
-v___x_1140_ = l_Lean_mkIdent(v___y_1134_);
+v___x_1140_ = l_Lean_mkIdent(v___y_1135_);
 v___x_1141_ = lean_unsigned_to_nat(1u);
 v___x_1142_ = lean_mk_empty_array_with_capacity(v___x_1141_);
 v___x_1143_ = lean_array_push(v___x_1142_, v___x_1140_);
@@ -3269,15 +3269,15 @@ lean_ctor_set(v___x_1151_, 1, v___x_1138_);
 lean_ctor_set(v___x_1151_, 2, v___x_1150_);
 v___x_1152_ = 0;
 lean_inc(v___x_1124_);
-v___x_1153_ = l_Lean_Attribute_add(v___x_1124_, v___y_1137_, v___x_1151_, v___x_1152_, v___y_1135_, v___y_1136_);
+v___x_1153_ = l_Lean_Attribute_add(v___x_1124_, v___y_1137_, v___x_1151_, v___x_1152_, v___y_1132_, v___y_1134_);
 if (lean_obj_tag(v___x_1153_) == 0)
 {
 lean_dec_ref_known(v___x_1153_, 1);
 v_p_1096_ = v___x_1124_;
-v___y_1097_ = v___y_1132_;
+v___y_1097_ = v___y_1136_;
 v___y_1098_ = v___y_1133_;
-v___y_1099_ = v___y_1135_;
-v___y_1100_ = v___y_1136_;
+v___y_1099_ = v___y_1132_;
+v___y_1100_ = v___y_1134_;
 goto v___jp_1095_;
 }
 else
@@ -3568,11 +3568,11 @@ lean_inc(v_val_1225_);
 lean_dec_ref_known(v_a_1223_, 1);
 v_name_1226_ = lean_ctor_get(v_defn_1224_, 1);
 lean_inc(v_name_1226_);
-v___y_1132_ = v___y_1165_;
+v___y_1132_ = v___y_1167_;
 v___y_1133_ = v___y_1166_;
-v___y_1134_ = v_val_1225_;
-v___y_1135_ = v___y_1167_;
-v___y_1136_ = v___y_1168_;
+v___y_1134_ = v___y_1168_;
+v___y_1135_ = v_val_1225_;
+v___y_1136_ = v___y_1165_;
 v___y_1137_ = v_name_1226_;
 goto v___jp_1131_;
 }
@@ -3585,11 +3585,11 @@ lean_inc(v_val_1228_);
 lean_dec_ref_known(v_a_1223_, 1);
 v_builtinName_1229_ = lean_ctor_get(v_defn_1227_, 0);
 lean_inc(v_builtinName_1229_);
-v___y_1132_ = v___y_1165_;
+v___y_1132_ = v___y_1167_;
 v___y_1133_ = v___y_1166_;
-v___y_1134_ = v_val_1228_;
-v___y_1135_ = v___y_1167_;
-v___y_1136_ = v___y_1168_;
+v___y_1134_ = v___y_1168_;
+v___y_1135_ = v_val_1228_;
+v___y_1136_ = v___y_1165_;
 v___y_1137_ = v_builtinName_1229_;
 goto v___jp_1131_;
 }

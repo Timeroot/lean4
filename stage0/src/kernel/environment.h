@@ -64,14 +64,12 @@ class LEAN_EXPORT environment : public object_ref {
     void check_duplicated_univ_params(names ls) const;
 
     void add_core(constant_info const & info);
-    void mark_quot_initialized();
     environment add(constant_info const & info) const;
     environment add_axiom(declaration const & d, bool check) const;
     environment add_definition(declaration const & d, bool check) const;
     environment add_theorem(declaration const & d, bool check) const;
     environment add_opaque(declaration const & d, bool check) const;
     environment add_mutual(declaration const & d, bool check) const;
-    environment add_quot() const;
     environment add_inductive(declaration const & d) const;
     environment add_modeled_inductive(declaration const & d) const;
 public:
@@ -87,7 +85,6 @@ public:
     diagnostics get_diag() const;
     environment set_diag(diagnostics const & diag) const;
 
-    bool is_quot_initialized() const;
 
     /** \brief Return information for the constant with name \c n (if it is defined in this environment). */
     optional<constant_info> find(name const & n) const;

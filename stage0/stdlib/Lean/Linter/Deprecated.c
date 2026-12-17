@@ -13615,7 +13615,7 @@ v_resetjp_4148_:
 {
 uint8_t v_kind_4151_; uint8_t v___x_4152_; uint8_t v___x_4153_; 
 v_kind_4151_ = lean_ctor_get_uint8(v_val_4147_, sizeof(void*)*3);
-v___x_4152_ = 6;
+v___x_4152_ = 5;
 v___x_4153_ = l_Lean_instBEqConstantKind_beq(v_kind_4151_, v___x_4152_);
 if (v___x_4153_ == 0)
 {
@@ -13627,7 +13627,7 @@ else
 {
 lean_object* v___x_4154_; 
 v___x_4154_ = l_Lean_AsyncConstantInfo_toConstantInfo(v_val_4147_);
-if (lean_obj_tag(v___x_4154_) == 6)
+if (lean_obj_tag(v___x_4154_) == 5)
 {
 lean_object* v_val_4155_; lean_object* v_induct_4156_; lean_object* v___x_4158_; 
 lean_dec(v_declName_4120_);

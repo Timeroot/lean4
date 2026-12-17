@@ -2299,8 +2299,8 @@ return v___x_683_;
 else
 {
 uint8_t v___x_684_; 
-lean_dec(v_tail_667_);
 lean_dec_ref_known(v___x_666_, 2);
+lean_dec(v_tail_667_);
 v___x_684_ = 0;
 return v___x_684_;
 }

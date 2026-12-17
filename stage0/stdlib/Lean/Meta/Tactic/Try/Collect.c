@@ -4612,7 +4612,7 @@ goto v_resetjp_1518_;
 }
 v_resetjp_1518_:
 {
-if (lean_obj_tag(v_a_1517_) == 5)
+if (lean_obj_tag(v_a_1517_) == 4)
 {
 lean_object* v_val_1521_; lean_object* v___x_1522_; lean_object* v_a_1523_; lean_object* v___x_1525_; uint8_t v_isShared_1526_; uint8_t v_isSharedCheck_1573_; 
 lean_del_object(v___x_1519_);

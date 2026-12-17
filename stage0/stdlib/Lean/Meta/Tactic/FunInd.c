@@ -18686,7 +18686,7 @@ v_a_5378_ = lean_ctor_get(v___x_5377_, 0);
 lean_inc(v_a_5378_);
 lean_dec_ref_known(v___x_5377_, 1);
 v_fst_5379_ = lean_ctor_get(v_a_5378_, 0);
-if (lean_obj_tag(v_fst_5379_) == 6)
+if (lean_obj_tag(v_fst_5379_) == 5)
 {
 lean_object* v_val_5380_; lean_object* v_snd_5381_; lean_object* v_numFields_5382_; uint8_t v___x_5383_; lean_object* v___x_5384_; 
 v_val_5380_ = lean_ctor_get(v_fst_5379_, 0);
@@ -19205,7 +19205,7 @@ v_resetjp_5529_:
 lean_object* v_fst_5532_; 
 v_fst_5532_ = lean_ctor_get(v_a_5528_, 0);
 lean_inc(v_fst_5532_);
-if (lean_obj_tag(v_fst_5532_) == 5)
+if (lean_obj_tag(v_fst_5532_) == 4)
 {
 lean_object* v_val_5533_; lean_object* v___x_5535_; uint8_t v_isShared_5536_; uint8_t v_isSharedCheck_5634_; 
 v_val_5533_ = lean_ctor_get(v_fst_5532_, 0);
@@ -50530,7 +50530,7 @@ lean_dec_ref_known(v___x_16067_, 1);
 v_fst_16069_ = lean_ctor_get(v_a_16068_, 0);
 lean_inc(v_fst_16069_);
 v_fst_16070_ = lean_ctor_get(v_fst_16069_, 0);
-if (lean_obj_tag(v_fst_16070_) == 6)
+if (lean_obj_tag(v_fst_16070_) == 5)
 {
 lean_object* v_val_16071_; lean_object* v_snd_16072_; lean_object* v_snd_16073_; lean_object* v_numFields_16074_; uint8_t v___x_16075_; lean_object* v___x_16076_; 
 v_val_16071_ = lean_ctor_get(v_fst_16070_, 0);
@@ -51117,7 +51117,7 @@ v_fst_16241_ = lean_ctor_get(v_a_16237_, 0);
 lean_inc(v_fst_16241_);
 v_fst_16242_ = lean_ctor_get(v_fst_16241_, 0);
 lean_inc(v_fst_16242_);
-if (lean_obj_tag(v_fst_16242_) == 5)
+if (lean_obj_tag(v_fst_16242_) == 4)
 {
 lean_object* v_val_16243_; lean_object* v___x_16245_; uint8_t v_isShared_16246_; uint8_t v_isSharedCheck_16362_; 
 v_val_16243_ = lean_ctor_get(v_fst_16242_, 0);
@@ -100142,11 +100142,11 @@ v_val_32749_ = lean_ctor_get(v___x_32748_, 0);
 lean_inc(v_val_32749_);
 lean_dec_ref_known(v___x_32748_, 1);
 v_kind_32750_ = lean_ctor_get_uint8(v_val_32749_, sizeof(void*)*3);
-if (v_kind_32750_ == 7)
+if (v_kind_32750_ == 6)
 {
 lean_object* v___x_32751_; 
 v___x_32751_ = l_Lean_AsyncConstantInfo_toConstantInfo(v_val_32749_);
-if (lean_obj_tag(v___x_32751_) == 7)
+if (lean_obj_tag(v___x_32751_) == 6)
 {
 lean_object* v_val_32752_; lean_object* v___x_32754_; uint8_t v_isShared_32755_; uint8_t v_isSharedCheck_32759_; 
 lean_dec(v_constName_32731_);

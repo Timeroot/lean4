@@ -200,12 +200,11 @@ inductive Declaration where
   | defnDecl        (val : DefinitionVal)
   | thmDecl         (val : TheoremVal)
   | opaqueDecl      (val : OpaqueVal)
-  | quotDecl
   | mutualDefnDecl  (defns : List DefinitionVal) -- All definitions must be marked as `unsafe` or `partial`
   | inductDecl      (lparams : List Name) (nparams : Nat) (types : List InductiveType) (isUnsafe : Bool)
   | modeledInductDecl (decl : ModeledInductiveDecl)
 */
-enum class declaration_kind { Axiom, Definition, Theorem, Opaque, Quot, MutualDefinition, Inductive, ModeledInductive };
+enum class declaration_kind { Axiom, Definition, Theorem, Opaque, MutualDefinition, Inductive, ModeledInductive };
 class declaration : public object_ref {
     object * get_val_obj() const { return cnstr_get(raw(), 0); }
     object_ref const & to_val() const { return cnstr_get_ref(*this, 0); }
@@ -490,31 +489,6 @@ public:
     bool is_unsafe() const;
 };
 
-enum class quot_kind { Type, Mk, Lift, Ind };
-
-/*
-inductive QuotKind where
-  | type  -- `Quot`
-  | ctor  -- `Quot.mk`
-  | lift  -- `Quot.lift`
-  | ind   -- `Quot.ind`
-
-structure QuotVal extends ConstantVal where
-  kind : QuotKind
-*/
-class quot_val : public object_ref {
-public:
-    quot_val(name const & n, names const & lparams, expr const & type, quot_kind k);
-    quot_val(quot_val const & other):object_ref(other) {}
-    quot_val(quot_val && other) noexcept:object_ref(std::move(other)) {}
-    quot_val & operator=(quot_val const & other) { object_ref::operator=(other); return *this; }
-    quot_val & operator=(quot_val && other) noexcept { object_ref::operator=(std::move(other)); return *this; }
-    constant_val const & to_constant_val() const { return static_cast<constant_val const &>(cnstr_get_ref(*this, 0)); }
-    name const & get_name() const { return to_constant_val().get_name(); }
-    names const & get_lparams() const { return to_constant_val().get_lparams(); }
-    expr const & get_type() const { return to_constant_val().get_type(); }
-};
-
 /*
 /-- Information associated with constant declarations. -/
 inductive ConstantInfo where
@@ -522,12 +496,11 @@ inductive ConstantInfo where
   | defnInfo     (val : DefinitionVal)
   | thmInfo      (val : TheoremVal)
   | opaqueInfo   (val : OpaqueVal)
-  | quotInfo     (val : QuotVal)
   | inductInfo   (val : InductiveVal)
   | ctorInfo     (val : ConstructorVal)
   | recInfo      (val : RecursorVal)l)
 */
-enum class constant_info_kind { Axiom, Definition, Theorem, Opaque, Quot, Inductive, Constructor, Recursor };
+enum class constant_info_kind { Axiom, Definition, Theorem, Opaque, Inductive, Constructor, Recursor };
 class constant_info : public object_ref {
     object * get_val_obj() const { return cnstr_get(raw(), 0); }
     object_ref const & to_val() const { return cnstr_get_ref(*this, 0); }
@@ -536,7 +509,6 @@ public:
     constant_info(declaration const & d);
     constant_info(axiom_val const & d);
     constant_info(definition_val const & v);
-    constant_info(quot_val const & v);
     constant_info(inductive_val const & v);
     constant_info(constructor_val const & v);
     constant_info(recursor_val const & v);
@@ -561,7 +533,6 @@ public:
     bool is_inductive() const { return kind() == constant_info_kind::Inductive; }
     bool is_constructor() const { return kind() == constant_info_kind::Constructor; }
     bool is_recursor() const { return kind() == constant_info_kind::Recursor; }
-    bool is_quot() const { return kind() == constant_info_kind::Quot; }
 
     name const & get_name() const { return to_constant_val().get_name(); }
     names const & get_lparams() const { return to_constant_val().get_lparams(); }
@@ -582,7 +553,6 @@ public:
     inductive_val const & to_inductive_val() const { lean_assert(is_inductive()); return static_cast<inductive_val const &>(to_val()); }
     constructor_val const & to_constructor_val() const { lean_assert(is_constructor()); return static_cast<constructor_val const &>(to_val()); }
     recursor_val const & to_recursor_val() const { lean_assert(is_recursor()); return static_cast<recursor_val const &>(to_val()); }
-    quot_val const & to_quot_val() const { lean_assert(is_quot()); return static_cast<quot_val const &>(to_val()); }
 
     expr get_value(bool DEBUG_CODE(allow_opaque)) const {
         lean_assert(has_value(allow_opaque));

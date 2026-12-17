@@ -8419,8 +8419,8 @@ v___x_2498_ = ((lean_object*)(l_Lean_Syntax_mkAntiquotNode___closed__2));
 v___x_2499_ = l_Lean_Name_append(v___x_2497_, v___x_2498_);
 v___x_2500_ = lean_obj_once(&l_Lean_Syntax_mkAntiquotNode___closed__3, &l_Lean_Syntax_mkAntiquotNode___closed__3_once, _init_l_Lean_Syntax_mkAntiquotNode___closed__3);
 v___x_2501_ = lean_array_push(v___x_2500_, v_nesting_2492_);
-v___x_2502_ = lean_array_push(v___x_2501_, v___y_2495_);
-v___x_2503_ = lean_array_push(v___x_2502_, v___y_2494_);
+v___x_2502_ = lean_array_push(v___x_2501_, v___y_2494_);
+v___x_2503_ = lean_array_push(v___x_2502_, v___y_2495_);
 v___x_2504_ = lean_alloc_ctor(1, 3, 0);
 lean_ctor_set(v___x_2504_, 0, v___x_2491_);
 lean_ctor_set(v___x_2504_, 1, v___x_2499_);
@@ -8433,8 +8433,8 @@ if (v_isPseudoKind_2487_ == 0)
 {
 lean_object* v___x_2508_; 
 v___x_2508_ = lean_box(0);
-v___y_2494_ = v___y_2507_;
-v___y_2495_ = v___y_2506_;
+v___y_2494_ = v___y_2506_;
+v___y_2495_ = v___y_2507_;
 v___y_2496_ = v___x_2508_;
 goto v___jp_2493_;
 }
@@ -8442,8 +8442,8 @@ else
 {
 lean_object* v___x_2509_; 
 v___x_2509_ = ((lean_object*)(l_Lean_Syntax_mkAntiquotNode___closed__5));
-v___y_2494_ = v___y_2507_;
-v___y_2495_ = v___y_2506_;
+v___y_2494_ = v___y_2506_;
+v___y_2495_ = v___y_2507_;
 v___y_2496_ = v___x_2509_;
 goto v___jp_2493_;
 }

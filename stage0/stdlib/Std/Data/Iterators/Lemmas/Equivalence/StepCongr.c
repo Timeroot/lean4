@@ -144,27 +144,27 @@ lean_dec_ref(v_inst_35_);
 return v_res_38_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_IterM_QuotStep_bundledQuotient___redArg(lean_object* v_inst_39_, lean_object* v_a_40_){
+LEAN_EXPORT lean_object* l_Std_IterM_QuotStep_bundledQuotient___redArg(lean_object* v_inst_39_, lean_object* v_q_40_){
 _start:
 {
 lean_object* v___x_41_; 
-v___x_41_ = l_Std_IterStep_bundledQuotient___redArg(v_inst_39_, v_a_40_);
+v___x_41_ = l_Std_IterStep_bundledQuotient___redArg(v_inst_39_, v_q_40_);
 return v___x_41_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_IterM_QuotStep_bundledQuotient(lean_object* v_00_u03b1_42_, lean_object* v_m_43_, lean_object* v_00_u03b2_44_, lean_object* v_inst_45_, lean_object* v_inst_46_, lean_object* v_inst_47_, lean_object* v_it_48_, lean_object* v_a_49_){
+LEAN_EXPORT lean_object* l_Std_IterM_QuotStep_bundledQuotient(lean_object* v_00_u03b1_42_, lean_object* v_m_43_, lean_object* v_00_u03b2_44_, lean_object* v_inst_45_, lean_object* v_inst_46_, lean_object* v_inst_47_, lean_object* v_it_48_, lean_object* v_q_49_){
 _start:
 {
 lean_object* v___x_50_; 
-v___x_50_ = l_Std_IterStep_bundledQuotient___redArg(v_inst_45_, v_a_49_);
+v___x_50_ = l_Std_IterStep_bundledQuotient___redArg(v_inst_45_, v_q_49_);
 return v___x_50_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_IterM_QuotStep_bundledQuotient___boxed(lean_object* v_00_u03b1_51_, lean_object* v_m_52_, lean_object* v_00_u03b2_53_, lean_object* v_inst_54_, lean_object* v_inst_55_, lean_object* v_inst_56_, lean_object* v_it_57_, lean_object* v_a_58_){
+LEAN_EXPORT lean_object* l_Std_IterM_QuotStep_bundledQuotient___boxed(lean_object* v_00_u03b1_51_, lean_object* v_m_52_, lean_object* v_00_u03b2_53_, lean_object* v_inst_54_, lean_object* v_inst_55_, lean_object* v_inst_56_, lean_object* v_it_57_, lean_object* v_q_58_){
 _start:
 {
 lean_object* v_res_59_; 
-v_res_59_ = l_Std_IterM_QuotStep_bundledQuotient(v_00_u03b1_51_, v_m_52_, v_00_u03b2_53_, v_inst_54_, v_inst_55_, v_inst_56_, v_it_57_, v_a_58_);
+v_res_59_ = l_Std_IterM_QuotStep_bundledQuotient(v_00_u03b1_51_, v_m_52_, v_00_u03b2_53_, v_inst_54_, v_inst_55_, v_inst_56_, v_it_57_, v_q_58_);
 lean_dec(v_it_57_);
 lean_dec_ref(v_inst_55_);
 return v_res_59_;

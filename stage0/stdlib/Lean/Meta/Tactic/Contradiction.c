@@ -1466,7 +1466,7 @@ lean_object* v_val_365_;
 v_val_365_ = lean_ctor_get(v___x_364_, 0);
 lean_inc(v_val_365_);
 lean_dec_ref_known(v___x_364_, 1);
-if (lean_obj_tag(v_val_365_) == 5)
+if (lean_obj_tag(v_val_365_) == 4)
 {
 lean_object* v_val_366_; lean_object* v_numIndices_367_; lean_object* v_ctors_368_; lean_object* v___x_369_; lean_object* v___x_370_; uint8_t v___x_371_; 
 v_val_366_ = lean_ctor_get(v_val_365_, 0);

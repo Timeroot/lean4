@@ -1286,7 +1286,7 @@ goto v_resetjp_310_;
 }
 v_resetjp_310_:
 {
-if (lean_obj_tag(v_a_309_) == 5)
+if (lean_obj_tag(v_a_309_) == 4)
 {
 lean_object* v_val_313_; lean_object* v_ctors_314_; 
 v_val_313_ = lean_ctor_get(v_a_309_, 0);
@@ -1332,7 +1332,7 @@ goto v_resetjp_322_;
 }
 v_resetjp_322_:
 {
-if (lean_obj_tag(v_val_321_) == 6)
+if (lean_obj_tag(v_val_321_) == 5)
 {
 lean_object* v_val_325_; lean_object* v___x_327_; 
 v_val_325_ = lean_ctor_get(v_val_321_, 0);

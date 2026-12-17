@@ -3427,7 +3427,7 @@ lean_object* v_a_1210_;
 v_a_1210_ = lean_ctor_get(v___x_1209_, 0);
 lean_inc(v_a_1210_);
 lean_dec_ref_known(v___x_1209_, 1);
-if (lean_obj_tag(v_a_1210_) == 7)
+if (lean_obj_tag(v_a_1210_) == 6)
 {
 lean_object* v_val_1211_; lean_object* v___x_1213_; uint8_t v_isShared_1214_; uint8_t v_isSharedCheck_1328_; 
 v_val_1211_ = lean_ctor_get(v_a_1210_, 0);
@@ -5251,7 +5251,7 @@ goto v_resetjp_1872_;
 }
 v_resetjp_1872_:
 {
-if (lean_obj_tag(v_a_1871_) == 5)
+if (lean_obj_tag(v_a_1871_) == 4)
 {
 lean_object* v_val_1875_; uint8_t v_isRec_1876_; 
 v_val_1875_ = lean_ctor_get(v_a_1871_, 0);
@@ -5647,7 +5647,7 @@ goto v_resetjp_2062_;
 }
 v_resetjp_2062_:
 {
-if (lean_obj_tag(v_a_2061_) == 5)
+if (lean_obj_tag(v_a_2061_) == 4)
 {
 lean_object* v_val_2065_; uint8_t v_isRec_2066_; 
 v_val_2065_ = lean_ctor_get(v_a_2061_, 0);
@@ -6112,7 +6112,7 @@ lean_object* v_a_2002_;
 v_a_2002_ = lean_ctor_get(v___x_2001_, 0);
 lean_inc(v_a_2002_);
 lean_dec_ref_known(v___x_2001_, 1);
-if (lean_obj_tag(v_a_2002_) == 5)
+if (lean_obj_tag(v_a_2002_) == 4)
 {
 lean_object* v_val_2003_; uint8_t v_isRec_2004_; 
 v_val_2003_ = lean_ctor_get(v_a_2002_, 0);
@@ -6300,7 +6300,7 @@ lean_object* v_a_2031_;
 v_a_2031_ = lean_ctor_get(v___x_2030_, 0);
 lean_inc(v_a_2031_);
 lean_dec_ref_known(v___x_2030_, 1);
-if (lean_obj_tag(v_a_2031_) == 5)
+if (lean_obj_tag(v_a_2031_) == 4)
 {
 lean_object* v_val_2032_; uint8_t v_isRec_2033_; 
 v_val_2032_ = lean_ctor_get(v_a_2031_, 0);
@@ -11499,7 +11499,7 @@ goto v_resetjp_3950_;
 }
 v_resetjp_3950_:
 {
-if (lean_obj_tag(v_a_3949_) == 7)
+if (lean_obj_tag(v_a_3949_) == 6)
 {
 lean_object* v_val_3953_; lean_object* v_toConstantVal_3954_; lean_object* v_numMotives_3955_; lean_object* v_numMinors_3956_; lean_object* v_levelParams_3957_; lean_object* v_type_3958_; lean_object* v___x_3959_; lean_object* v___x_3960_; 
 lean_del_object(v___x_3951_);
@@ -11776,7 +11776,7 @@ goto v_resetjp_4049_;
 }
 v_resetjp_4049_:
 {
-if (lean_obj_tag(v_a_4048_) == 5)
+if (lean_obj_tag(v_a_4048_) == 4)
 {
 lean_object* v_val_4052_; uint8_t v_isRec_4053_; 
 v_val_4052_ = lean_ctor_get(v_a_4048_, 0);
@@ -12177,7 +12177,7 @@ goto v_resetjp_4242_;
 }
 v_resetjp_4242_:
 {
-if (lean_obj_tag(v_a_4241_) == 5)
+if (lean_obj_tag(v_a_4241_) == 4)
 {
 lean_object* v_val_4245_; uint8_t v_isRec_4246_; 
 v_val_4245_ = lean_ctor_get(v_a_4241_, 0);
@@ -12647,7 +12647,7 @@ lean_object* v_a_4180_;
 v_a_4180_ = lean_ctor_get(v___x_4179_, 0);
 lean_inc(v_a_4180_);
 lean_dec_ref_known(v___x_4179_, 1);
-if (lean_obj_tag(v_a_4180_) == 5)
+if (lean_obj_tag(v_a_4180_) == 4)
 {
 lean_object* v_val_4181_; uint8_t v_isRec_4182_; 
 v_val_4181_ = lean_ctor_get(v_a_4180_, 0);
@@ -12840,7 +12840,7 @@ lean_object* v_a_4210_;
 v_a_4210_ = lean_ctor_get(v___x_4209_, 0);
 lean_inc(v_a_4210_);
 lean_dec_ref_known(v___x_4209_, 1);
-if (lean_obj_tag(v_a_4210_) == 5)
+if (lean_obj_tag(v_a_4210_) == 4)
 {
 lean_object* v_val_4211_; uint8_t v_isRec_4212_; 
 v_val_4211_ = lean_ctor_get(v_a_4210_, 0);

@@ -1341,7 +1341,7 @@ goto v_resetjp_336_;
 }
 v_resetjp_336_:
 {
-if (lean_obj_tag(v_val_335_) == 5)
+if (lean_obj_tag(v_val_335_) == 4)
 {
 lean_object* v_val_339_; lean_object* v_ctors_340_; lean_object* v___x_341_; lean_object* v___x_342_; lean_object* v___x_343_; 
 v_val_339_ = lean_ctor_get(v_val_335_, 0);
@@ -2791,7 +2791,7 @@ goto v_resetjp_883_;
 }
 v_resetjp_883_:
 {
-if (lean_obj_tag(v_val_882_) == 5)
+if (lean_obj_tag(v_val_882_) == 4)
 {
 lean_object* v_val_886_; lean_object* v_ctors_887_; 
 v_val_886_ = lean_ctor_get(v_val_882_, 0);
@@ -2817,7 +2817,7 @@ lean_object* v_a_891_;
 v_a_891_ = lean_ctor_get(v___x_890_, 0);
 lean_inc(v_a_891_);
 lean_dec_ref_known(v___x_890_, 1);
-if (lean_obj_tag(v_a_891_) == 6)
+if (lean_obj_tag(v_a_891_) == 5)
 {
 lean_object* v_val_892_; lean_object* v___x_894_; uint8_t v_isShared_895_; uint8_t v_isSharedCheck_990_; 
 v_val_892_ = lean_ctor_get(v_a_891_, 0);

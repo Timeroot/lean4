@@ -9249,7 +9249,7 @@ goto v_resetjp_2535_;
 }
 v_resetjp_2535_:
 {
-if (lean_obj_tag(v_a_2534_) == 5)
+if (lean_obj_tag(v_a_2534_) == 4)
 {
 lean_object* v_val_2538_; lean_object* v_ctors_2539_; lean_object* v_bv_2540_; lean_object* v___x_2542_; uint8_t v_isShared_2543_; uint8_t v_isSharedCheck_2552_; 
 v_val_2538_ = lean_ctor_get(v_a_2534_, 0);

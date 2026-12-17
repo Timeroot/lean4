@@ -919,7 +919,7 @@ if (lean_obj_tag(v___x_318_) == 0)
 {
 switch(lean_obj_tag(v_c_314_))
 {
-case 5:
+case 4:
 {
 lean_object* v_val_319_; lean_object* v_ctors_320_; lean_object* v___x_321_; lean_object* v___x_322_; 
 v_val_319_ = lean_ctor_get(v_c_314_, 0);
@@ -933,7 +933,7 @@ lean_dec(v_ctors_320_);
 v___x_322_ = l_Lean_NameSet_append(v___x_316_, v___x_321_);
 return v___x_322_;
 }
-case 6:
+case 5:
 {
 lean_object* v_val_323_; lean_object* v_toConstantVal_324_; lean_object* v_name_325_; lean_object* v___x_326_; lean_object* v___x_327_; lean_object* v___x_328_; 
 v_val_323_ = lean_ctor_get(v_c_314_, 0);
@@ -950,7 +950,7 @@ v___x_327_ = l_Lean_NameSet_insert(v___x_326_, v_name_325_);
 v___x_328_ = l_Lean_NameSet_append(v___x_316_, v___x_327_);
 return v___x_328_;
 }
-case 7:
+case 6:
 {
 lean_object* v_val_329_; lean_object* v_all_330_; lean_object* v___x_331_; lean_object* v___x_332_; 
 v_val_329_ = lean_ctor_get(v_c_314_, 0);

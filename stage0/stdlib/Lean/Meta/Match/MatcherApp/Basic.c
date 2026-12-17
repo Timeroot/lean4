@@ -107,7 +107,7 @@ return v___x_13_;
 LEAN_EXPORT lean_object* l_Lean_Meta_matchMatcherApp_x3f___redArg___lam__1(lean_object* v_toPure_14_, lean_object* v___x_15_, lean_object* v_____x_16_){
 _start:
 {
-if (lean_obj_tag(v_____x_16_) == 6)
+if (lean_obj_tag(v_____x_16_) == 5)
 {
 lean_object* v_val_17_; lean_object* v_numFields_18_; lean_object* v___x_19_; uint8_t v___x_20_; lean_object* v___x_21_; lean_object* v___x_22_; 
 v_val_17_ = lean_ctor_get(v_____x_16_, 0);
@@ -214,7 +214,7 @@ return v_dummy_70_;
 LEAN_EXPORT lean_object* l_Lean_Meta_matchMatcherApp_x3f___redArg___lam__4(lean_object* v_e_73_, lean_object* v_toPure_74_, lean_object* v___x_75_, lean_object* v_us_76_, lean_object* v_declName_77_, lean_object* v_inst_78_, lean_object* v___f_79_, lean_object* v_toBind_80_, lean_object* v_____x_81_){
 _start:
 {
-if (lean_obj_tag(v_____x_81_) == 5)
+if (lean_obj_tag(v_____x_81_) == 4)
 {
 lean_object* v_val_82_; lean_object* v_toConstantVal_83_; lean_object* v_numParams_84_; lean_object* v_numIndices_85_; lean_object* v_ctors_86_; lean_object* v_nargs_87_; lean_object* v_dummy_88_; lean_object* v___x_89_; lean_object* v___x_90_; lean_object* v___x_91_; lean_object* v_args_92_; lean_object* v___x_93_; lean_object* v___x_94_; lean_object* v___x_95_; lean_object* v___x_96_; lean_object* v___x_97_; lean_object* v___x_98_; uint8_t v___x_99_; 
 v_val_82_ = lean_ctor_get(v_____x_81_, 0);
