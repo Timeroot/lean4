@@ -68,13 +68,42 @@ def mkCasesOnViaProjs? (declName : Name) : MetaM (Option DefinitionVal) := do
         return some (← mkDefinitionValInferringUnsafe (mkCasesOnName declName) recInfo.levelParams
           type value .abbrev)
 
+/--
+Checks that each rule of the recursor of `declName` returns the minor premise of its constructor,
+applied to the constructor's fields. The compiler turns `casesOn` into a branch on the constructor
+assuming this, but the rules of a modeled recursor are the user's: where a theorem equates two
+constructors, the rule of one may return the other's minor premise, transported.
+-/
+private def checkCasesOnRules (declName : Name) : MetaM Unit := do
+  let indVal ← getConstInfoInduct declName
+  let recVal ← getConstInfoRec (mkRecName declName)
+  -- the kernel checks that the type and the rules start with these binders
+  let dropBinders (n : Nat) (e : Expr) := Nat.iterate Expr.bindingBody! n e
+  -- a recursor into propositions has no rules, and is not compiled
+  if (dropBinders recVal.numParams recVal.type).bindingDomain!.getForallBody.isProp then return
+  for ctor in indVal.ctors do
+    let ok := Option.isSome do
+      let rule ← recVal.rules.find? (·.ctor == ctor)
+      let body := dropBinders (recVal.getFirstMinorIdx + recVal.numMinors + rule.nfields) rule.rhs
+      let .bvar i := body.getAppFn | none
+      guard <| rule.nfields ≤ i && i < rule.nfields + recVal.numMinors
+      let minorIdx := recVal.numMinors - 1 - (i - rule.nfields)
+      let .app _ major := (dropBinders (recVal.getFirstMinorIdx + minorIdx) recVal.type).bindingDomain!.getForallBody | none
+      guard <| major.getAppFn.isConstOf ctor
+      guard <| rule.nfields ≤ body.getAppNumArgs
+      guard <| (Array.range rule.nfields).all fun k => body.getArg! k == .bvar (rule.nfields - 1 - k)
+    unless ok do
+      throwError "cannot construct `casesOn` for `{.ofConstName declName}`: the rule of `{.ofConstName recVal.name}` for `{.ofConstName ctor}` does not return the minor premise for `{.ofConstName ctor}` applied to its fields"
+
 def mkCasesOn (declName : Name) : MetaM Unit := do
   withTraceNode `Meta.mkCasesOn (fun _ => return m!"{declName}") do
   let name := mkCasesOnName declName
   let decl ←
     match ← mkCasesOnViaProjs? declName with
     | some decl => pure (.defnDecl decl)
-    | none => ofExceptKernelException (mkCasesOnImp (← getEnv).toKernelEnv declName)
+    | none =>
+      checkCasesOnRules declName
+      ofExceptKernelException (mkCasesOnImp (← getEnv).toKernelEnv declName)
   addDecl decl
   setReducibleAttribute name
   modifyEnv fun env => markAuxRecursor env name
